@@ -22,3 +22,16 @@
 *.zip
 *.xlsx
 SCRAPED_DATA_*.json
+
+# Local workspace content outside the published dashboard/backend scope
+/.github/
+/.vscode/
+/apps_script/
+/assets/
+/extension/
+/housr_extension/
+/tests/
+/tools/
+/*.md
+/*.txt
+/*.json
