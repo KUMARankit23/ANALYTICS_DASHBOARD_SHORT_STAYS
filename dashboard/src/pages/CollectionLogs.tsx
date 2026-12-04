@@ -1,0 +1,180 @@
+import { useMemo, useState } from 'react';
+import { AlertCircle, CheckCircle, FileText } from 'lucide-react';
+import { DataStateBadge } from '../components/ui/DataStateBadge';
+import { usePricingRecords } from '../hooks/usePricingRecords';
+import { availabilityOf } from '../lib/metrics';
+import { formatINR, formatNumber, formatTimestamp } from '../lib/format';
+import { pricingService } from '../services/pricingService';
+import type { PricingRecord } from '../types/pricing';
+
+type SiteFilter = 'all' | PricingRecord['site'];
+type StatusFilter = 'all' | 'valid' | 'warning';
+
+const otaLabels: Record<PricingRecord['site'], string> = {
+  housr: 'Housr',
+  makemytrip: 'MakeMyTrip',
+  goibibo: 'Goibibo'
+};
+
+function isValid(record: PricingRecord): boolean {
+  return availabilityOf(record) !== 'unknown'
+    && pricingService.validatePricingRecord(record).length === 0;
+}
+
+export const CollectionLogs: React.FC = () => {
+  const request = usePricingRecords();
+  const [filterSite, setFilterSite] = useState<SiteFilter>('all');
+  const [filterStatus, setFilterStatus] = useState<StatusFilter>('all');
+  const sortedRecords = useMemo(() => [...request.data].sort(
+    (left, right) => Date.parse(right.capturedAt) - Date.parse(left.capturedAt)
+  ), [request.data]);
+  const filteredRecords = useMemo(() => sortedRecords.filter(record => {
+    const matchesSite = filterSite === 'all' || record.site === filterSite;
+    const matchesStatus = filterStatus === 'all'
+      || (filterStatus === 'valid' && isValid(record))
+      || (filterStatus === 'warning' && !isValid(record));
+    return matchesSite && matchesStatus;
+  }), [sortedRecords, filterSite, filterStatus]);
+  const warningCount = sortedRecords.filter(record =>
+    pricingService.validatePricingRecord(record).length > 0
+    || availabilityOf(record) === 'unknown'
+  ).length;
+  const soldOutCount = sortedRecords.filter(record => availabilityOf(record) === 'sold_out').length;
+  const availableCount = sortedRecords.filter(record => availabilityOf(record) === 'available').length;
+  const unknownCount = sortedRecords.length - soldOutCount - availableCount;
+
+  return (
+    <div className="space-y-5 p-4 sm:p-6 lg:p-8">
+      {request.error && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-semantic-danger/30 bg-semantic-danger-subtle p-4" role="alert">
+          <div className="flex items-start gap-2 text-sm text-semantic-danger">
+            <AlertCircle aria-hidden="true" size={18} />
+            <span>Collection records could not be loaded.</span>
+          </div>
+          <button type="button" onClick={() => void request.retry()} className="rounded-md border border-line px-3 py-2 text-sm font-medium text-ink-primary focus-visible:outline">
+            Retry
+          </button>
+        </div>
+      )}
+
+      <section className="rounded-lg border border-line bg-surface-panel p-4" aria-label="Collection log filters">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-ink-primary">Collection records</h2>
+            <p className="mt-1 text-xs text-ink-secondary">{formatNumber(sortedRecords.length)} returned observations.</p>
+          </div>
+          <DataStateBadge state={request.dataState} updatedAt={request.updatedAt} compact />
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1 block text-[13px] font-medium text-ink-secondary">OTA channel</span>
+            <select
+              aria-label="Filter by OTA channel"
+              value={filterSite}
+              onChange={event => setFilterSite(event.target.value as SiteFilter)}
+              className="h-10 w-full rounded-md border border-line bg-surface-panel px-3 text-sm text-ink-primary focus-visible:outline"
+            >
+              <option value="all">All channels</option>
+              <option value="housr">Housr</option>
+              <option value="makemytrip">MakeMyTrip</option>
+              <option value="goibibo">Goibibo</option>
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-[13px] font-medium text-ink-secondary">Record status</span>
+            <select
+              aria-label="Filter by record status"
+              value={filterStatus}
+              onChange={event => setFilterStatus(event.target.value as StatusFilter)}
+              className="h-10 w-full rounded-md border border-line bg-surface-panel px-3 text-sm text-ink-primary focus-visible:outline"
+            >
+              <option value="all">All records</option>
+              <option value="valid">Valid</option>
+              <option value="warning">Warnings or unknown status</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section aria-label="Collection status totals">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          {[
+            { label: 'Returned observations', value: sortedRecords.length },
+            { label: 'Valid records', value: sortedRecords.filter(isValid).length },
+            { label: 'Warnings / unknown', value: warningCount },
+            { label: 'Sold-out observations', value: soldOutCount }
+          ].map(item => (
+            <article key={item.label} className="rounded-lg border border-line bg-surface-panel p-4">
+              <DataStateBadge state={request.dataState} updatedAt={request.updatedAt} compact />
+              <p className="mt-3 text-[13px] text-ink-secondary">{item.label}</p>
+              <p className="mt-1 text-xl font-semibold tabular-nums text-ink-primary">{formatNumber(item.value)}</p>
+              {item.label === 'Returned observations' && (
+                <p className="mt-1 text-xs text-ink-muted" title="Availability totals use the same returned observations.">
+                  Availability: {formatNumber(availableCount)} available · {formatNumber(soldOutCount)} sold out · {formatNumber(unknownCount)} unknown.
+                </p>
+              )}
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="overflow-hidden rounded-lg border border-line bg-surface-panel" aria-label="Collection log table">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
+          <h2 className="text-sm font-semibold text-ink-primary">Captured observations</h2>
+          <DataStateBadge state={request.dataState} updatedAt={request.updatedAt} compact />
+        </div>
+        {request.loading ? (
+          <p className="p-6 text-sm text-ink-secondary" aria-busy="true">Loading collection records…</p>
+        ) : filteredRecords.length === 0 ? (
+          <div className="p-8 text-center">
+            <FileText aria-hidden="true" size={32} className="mx-auto text-ink-muted" />
+            <p className="mt-3 text-sm text-ink-secondary">No records match these filters.</p>
+          </div>
+        ) : (
+          <div className="max-w-full overflow-x-auto focus-visible:outline" tabIndex={0} aria-label="Captured observations table">
+            <table className="w-full border-collapse text-sm">
+              <caption className="sr-only">Pricing records returned by the collection endpoint</caption>
+              <thead className="sticky top-0 z-10 border-b border-line bg-surface-muted">
+                <tr>
+                  {['Captured', 'Property', 'City', 'OTA', 'Final price', 'Availability', 'Data checks'].map(label => (
+                    <th key={label} scope="col" className="whitespace-nowrap px-4 py-3 text-left text-[13px] font-semibold text-ink-secondary">{label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {filteredRecords.map((record, index) => {
+                  const warnings = pricingService.validatePricingRecord(record);
+                  const availability = availabilityOf(record);
+                  return (
+                    <tr key={`${record.property}|${record.site}|${record.capturedAt}|${index}`}>
+                      <td className="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-ink-secondary">{formatTimestamp(record.capturedAt)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 font-medium text-ink-primary">{record.property || 'No data'}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-ink-secondary">{record.city || 'No data'}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-ink-secondary">{otaLabels[record.site]}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-ink-primary">{formatINR(record.final)}</td>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium ${
+                          availability === 'available' ? 'bg-semantic-success-subtle text-semantic-success'
+                            : availability === 'sold_out' ? 'bg-semantic-danger-subtle text-semantic-danger'
+                              : 'bg-surface-muted text-ink-secondary'
+                        }`}>
+                          {availability === 'available' ? <CheckCircle aria-hidden="true" size={13} /> : <AlertCircle aria-hidden="true" size={13} />}
+                          {availability === 'available' ? 'Available' : availability === 'sold_out' ? 'Sold out' : 'Unknown'}
+                        </span>
+                      </td>
+                      <td className="min-w-48 px-4 py-3 text-xs text-ink-secondary">
+                        {warnings.length > 0
+                          ? warnings.join('; ')
+                          : availability === 'unknown' ? 'Availability is unknown.' : 'No warnings'}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+};

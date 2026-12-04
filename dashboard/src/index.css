@@ -1,0 +1,42 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer utilities {
+  .navy-900 {
+    @apply bg-[#182069];
+  }
+  
+  .text-navy-900 {
+    @apply text-[#182069];
+  }
+  
+  .bg-navy-900 {
+    @apply bg-[#182069];
+  }
+  
+  .bg-navy-800 {
+    @apply bg-[#1f2560];
+  }
+  
+  .bg-navy-700 {
+    @apply bg-[#273066];
+  }
+  
+  .text-navy-200 {
+    @apply text-[#9099c3];
+  }
+  
+  .text-navy-300 {
+    @apply text-[#6b75a0];
+  }
+}
+
+body {
+  @apply bg-gray-50 text-gray-900;
+}
+
+* {
+  @apply border-gray-200;
+}
+

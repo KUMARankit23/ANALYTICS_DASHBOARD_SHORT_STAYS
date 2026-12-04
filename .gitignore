@@ -1,0 +1,24 @@
+# Secrets and local environment files
+**/.env
+**/.env.*
+!**/.env.example
+
+# Dependencies, build output, and generated audit artifacts
+**/node_modules/
+**/dist/
+**/dist-ssr/
+**/out/
+**/coverage/
+**/playwright-report/
+**/test-results/
+**/.vite/
+
+# Local logs and temporary files
+**/*.log
+**/tmp/
+**/temp/
+
+# Local archives and pricing data exports
+*.zip
+*.xlsx
+SCRAPED_DATA_*.json
