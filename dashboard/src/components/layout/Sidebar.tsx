@@ -100,7 +100,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onPageChange }) =
   };
 
   const renderNavigation = (mobile = false) => (
-    <nav aria-label="Primary navigation" className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+    <nav aria-label="Primary navigation" className="flex-1 space-y-2 overflow-y-auto px-3 py-4">
       {menuItems.map(item => {
         const Icon = item.icon;
         const isActive = currentPage === item.id;
@@ -116,7 +116,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onPageChange }) =
             title={!mobile && collapsed ? item.label : undefined}
             onClick={() => changePage(item.id)}
             style={isActive ? { backgroundColor: 'var(--color-brand-subtle)' } : undefined}
-            className={`group relative flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium transition-colors duration-150 ${
+            className={`group relative flex h-10 w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium transition-colors duration-150 ${
               isActive
                 ? 'bg-brand-subtle text-brand'
                 : 'text-ink-secondary hover:bg-surface-muted hover:text-ink-primary'
@@ -125,8 +125,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onPageChange }) =
             {isActive && (
               <span aria-hidden="true" className="absolute inset-y-2 left-0 w-0.5 rounded-r bg-brand" />
             )}
-            <Icon aria-hidden="true" size={18} strokeWidth={1.8} />
-            <span className={!mobile && collapsed ? 'sr-only' : 'whitespace-nowrap'}>{item.label}</span>
+            <Icon aria-hidden="true" size={18} strokeWidth={1.8} className="shrink-0" />
+            <span className={!mobile && collapsed ? 'sr-only' : 'truncate'}>{item.label}</span>
           </button>
         );
       })}
