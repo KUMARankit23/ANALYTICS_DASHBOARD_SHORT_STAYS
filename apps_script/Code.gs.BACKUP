@@ -1,0 +1,104 @@
+// BACKUP: Original Code.gs before Phase 2A implementation
+// Date: December 3, 2026
+// Status: Original working version
+
+function doPost(e) {
+  try {
+    const rawData = e.postData.contents;
+    const d = JSON.parse(rawData);
+    const tokenFromSheet = PropertiesService.getScriptProperties().getProperty("TOKEN");
+    if (!tokenFromSheet) return sendJson({ ok: false, error: "TOKEN not set" });
+    if (d.token !== tokenFromSheet) return sendJson({ ok: false, error: "bad token" });
+    if (!d.property || !d.checkin || !d.site) return sendJson({ ok: false, error: "missing fields" });
+    const ss = SpreadsheetApp.getActive();
+    appendRaw(ss, d);
+    const action = upsertSummary(ss, d);
+    return sendJson({ ok: true, action: action });
+  } catch (err) { 
+    return sendJson({ ok: false, error: err.toString() });
+  }
+}
+function doGet(e) { return sendJson({ ok: true, test: true }); }
+function sendJson(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
+function appendRaw(ss, d) {
+  const RAW_HEAD = ["captured_at", "checkin", "checkout", "property", "city", "site", "plan", "listed", "property_discount", "after_discount", "coupon_name", "coupon_amount", "taxes", "final", "computed_total", "mismatch", "sold_out", "logged_in"];
+  let sh = ss.getSheetByName("Raw");
+  if (!sh) { sh = ss.insertSheet("Raw"); sh.appendRow(RAW_HEAD); sh.setFrozenRows(1); }
+  const now = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd HH:mm:ss");
+  const v = (x) => (x === null || x === undefined ? "" : x);
+  sh.appendRow([now, d.checkin, d.checkout, d.property, d.city, d.site, d.plan, v(d.listed), v(d.property_discount), v(d.after_discount), d.coupon_name, v(d.coupon_amount), v(d.taxes), v(d.final), v(d.computed_total), d.mismatch, d.sold_out || "NO", d.logged_in]);
+}
+function upsertSummary(ss, d) {
+  const SITES = [["housr", "Housr"], ["makemytrip", "MMT"], ["goibibo", "Goibibo"]];
+  let sh = ss.getSheetByName("Summary");
+  
+  if (!sh) {
+    sh = ss.insertSheet("Summary");
+    
+    // Build headers properly
+    let headers = ["Date", "Property", "City"];
+    let subHeaders = ["", "", ""];
+    
+    // Add columns for each site
+    SITES.forEach(([k, label]) => {
+      headers.push(label, "", "", "", "", "");
+      subHeaders.push("Listed", "After disc", "Coupon", "Tax", "Final", "Status");
+    });
+    
+    headers.push("Updated");
+    subHeaders.push("");
+    
+    // Write headers in row 1 and 2
+    sh.appendRow(headers);
+    sh.appendRow(subHeaders);
+    sh.getRange(1, 1, 2, headers.length).setFontWeight("bold");
+    sh.setFrozenRows(2);
+    sh.setFrozenColumns(3);
+  }
+  
+  const last = Math.max(sh.getLastRow(), 2);
+  let row = -1;
+  
+  // Find existing row
+  if (last > 2) {
+    const keys = sh.getRange(3, 1, last - 2, 2).getDisplayValues();
+    for (let i = 0; i < keys.length; i++) {
+      if (keys[i][0] === d.checkin && keys[i][1] === d.property) {
+        row = i + 3;
+        break;
+      }
+    }
+  }
+  
+  const action = row < 0 ? "added" : "updated";
+  if (row < 0) row = last + 1;
+  
+  // Write date, property, city in first 3 columns
+  sh.getRange(row, 1).setValue(d.checkin);
+  sh.getRange(row, 2).setValue(d.property);
+  sh.getRange(row, 3).setValue(d.city);
+  
+  // Find which site this is
+  const si = SITES.findIndex((s) => s[0] === d.site);
+  if (si < 0) throw new Error("unknown site");
+  
+  // Calculate column position for this site (each site gets 6 columns)
+  const startCol = 4 + si * 6;
+  
+  const v = (x) => (x === null || x === undefined ? "" : x);
+  const status = d.sold_out === "YES" ? "🔴 SOLD OUT" : "✅ Available";
+  
+  // Write: Listed, After disc, Coupon, Tax, Final, Status
+  sh.getRange(row, startCol).setValue(v(d.listed));
+  sh.getRange(row, startCol + 1).setValue(v(d.after_discount));
+  sh.getRange(row, startCol + 2).setValue(v(d.coupon_amount));
+  sh.getRange(row, startCol + 3).setValue(v(d.taxes));
+  sh.getRange(row, startCol + 4).setValue(v(d.final));
+  sh.getRange(row, startCol + 5).setValue(status);
+  
+  // Write updated time in last column
+  const updatedCol = 4 + SITES.length * 6;
+  sh.getRange(row, updatedCol).setValue(Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd HH:mm"));
+  
+  return action;
+}

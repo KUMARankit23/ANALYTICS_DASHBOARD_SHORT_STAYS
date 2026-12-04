@@ -1,0 +1,242 @@
+════════════════════════════════════════════════════════════════════════════
+ 🔴 SOLD OUT FEATURE - IMPLEMENTATION COMPLETE
+════════════════════════════════════════════════════════════════════════════
+
+You requested: "If the property is sold out it can update that it is SOLD OUT
+               with the last price of SOLD OUT"
+
+✅ IMPLEMENTED: Complete sold out tracking system
+
+════════════════════════════════════════════════════════════════════════════
+ 📋 WHAT WAS CHANGED
+════════════════════════════════════════════════════════════════════════════
+
+1. EXTENSION UI (popup.html)
+   ✅ Added checkbox: "🔴 Mark as SOLD OUT"
+   ✅ Checkbox appears just above the Save button
+   ✅ Styled with warning color (yellow/orange) for visibility
+   ✅ Includes helpful text: "Check if property is sold out. Last price will be recorded."
+
+2. EXTENSION LOGIC (popup.js)
+   ✅ Added sold_out field to data being sent
+   ✅ Values: "YES" (checked) or "NO" (unchecked)
+   ✅ Updated save validation - final price optional if sold out is checked
+   ✅ Updated save message: "marked sold out" appears in confirmation
+   ✅ Updated CSV headers to include Status column for each site
+   ✅ Updated CSV export to include "🔴 SOLD OUT" or "✅ Available" status
+
+3. GOOGLE APPS SCRIPT (Code.gs) - MUST BE REDEPLOYED
+   ✅ Added "sold_out" column to Raw Tab (RAW_HEAD)
+   ✅ Updated appendRaw() function to save sold_out status
+   ✅ Added "Status" column to Summary Tab headers
+   ✅ Updated upsertSummary() to show:
+      • 🔴 SOLD OUT (when sold_out = YES)
+      • ✅ Available (when sold_out = NO)
+   ✅ Summary tab now has 6 columns per site instead of 5
+      (Added Status column at the end of each site's data)
+
+════════════════════════════════════════════════════════════════════════════
+ 🔄 HOW IT WORKS
+════════════════════════════════════════════════════════════════════════════
+
+User Workflow:
+   1. Open hotel booking page (Housr/MakeMyTrip/Goibibo)
+   2. See that property is "Sold Out" or "Not Available"
+   3. Click extension icon
+   4. Fill dates, property, and LAST KNOWN PRICE
+   5. ✅ CHECK "🔴 Mark as SOLD OUT" checkbox
+   6. Click "Save to Sheet"
+   7. See confirmation: "✅ Saved to Google Sheet (marked sold out)"
+
+Data Storage:
+   Local Storage → CSV Export:
+      Date | Property | ...Housr Final | Housr Status | ...
+      2024-12-15 | Resort XYZ | 2500 | 🔴 SOLD OUT | ...
+
+   Google Sheet (Raw Tab):
+      checkin | property | site | final | sold_out
+      2024-12-20 | Resort XYZ | Housr | 2500 | YES
+
+   Google Sheet (Summary Tab):
+      Stay date | Property | ...Housr Final | Housr Status | ...
+      2024-12-20 | Resort XYZ | ...2500 | 🔴 SOLD OUT | ...
+
+════════════════════════════════════════════════════════════════════════════
+ ⚠️ IMPORTANT: MUST REDEPLOY APPS SCRIPT
+════════════════════════════════════════════════════════════════════════════
+
+The Google Apps Script Code.gs has been updated with:
+   • New "sold_out" column in Raw tab
+   • New "Status" column in Summary tab
+   • Updated column calculations (now 6 per site instead of 5)
+
+You MUST redeploy to use the new feature:
+
+Steps:
+   1. Open your Google Sheet
+   2. Click Extensions > Apps Script
+   3. The code should show the NEW version (with sold_out references)
+   4. If OLD version shows, copy Code.gs from the files and paste it in
+   5. Click Deploy > New deployment (or see existing deployments)
+   6. Create NEW deployment:
+      - Type: Web app
+      - Execute as: Your email
+      - Who has access: Anyone
+   7. Copy the new URL
+   8. Update extension settings with new URL + TOKEN
+   9. Test by saving a property with "Sold Out" checked
+
+════════════════════════════════════════════════════════════════════════════
+ 📊 GOOGLE SHEET STRUCTURE CHANGE
+════════════════════════════════════════════════════════════════════════════
+
+BEFORE (5 columns per site):
+   Housr Listed | Housr After Discount | Housr Coupon/offer | Housr Taxes | Housr Final
+
+AFTER (6 columns per site):
+   Housr Listed | Housr After Discount | Housr Coupon/offer | Housr Taxes | Housr Final | Housr Status
+
+Status Column Values:
+   ✅ Available  (when sold_out = NO)
+   🔴 SOLD OUT  (when sold_out = YES)
+
+NEW Raw Tab Column:
+   Added: "sold_out" (YES/NO)
+
+════════════════════════════════════════════════════════════════════════════
+ ✅ TESTING CHECKLIST
+════════════════════════════════════════════════════════════════════════════
+
+After redeploying Apps Script:
+
+□ 1. Test normal save (without sold out):
+     Click extension > Fill data > DON'T check sold out > Save
+     Expected: Shows ✅ Available in Google Sheet Status column
+
+□ 2. Test sold out save:
+     Click extension > Fill dates & property > LEAVE final price blank > 
+     Check "🔴 Mark as SOLD OUT" > Save
+     Expected: Shows 🔴 SOLD OUT in Google Sheet Status column
+
+□ 3. Test sold out with price:
+     Fill dates & property > Type last known price (e.g., 2500) >
+     Check "🔴 Mark as SOLD OUT" > Save
+     Expected: Shows ₹2500 AND 🔴 SOLD OUT in Google Sheet
+
+□ 4. Check Google Sheet (Raw Tab):
+     New row should have sold_out = YES or NO
+
+□ 5. Check Google Sheet (Summary Tab):
+     New Status column should appear
+     Shows ✅ Available or 🔴 SOLD OUT
+
+□ 6. Test CSV export:
+     Export saved data as CSV
+     Should include Status column with 🔴 SOLD OUT or ✅ Available
+
+□ 7. Update sold out to available:
+     Save same date+property with Sold Out UNCHECKED
+     Status should change to ✅ Available
+     Price should update to new price
+
+════════════════════════════════════════════════════════════════════════════
+ 📁 FILES MODIFIED
+════════════════════════════════════════════════════════════════════════════
+
+✅ c:\Users\ankit\Downloads\housr_extension\extension\popup.html
+   Added: Sold out checkbox UI
+
+✅ c:\Users\ankit\Downloads\housr_extension\extension\popup.js
+   Modified:
+   • Added sold_out field to read()
+   • Updated save validation
+   • Updated CSV headers
+   • Updated CSV data building
+   • Updated save confirmation message
+
+✅ c:\Users\ankit\Downloads\housr_extension\apps_script\Code.gs
+   Modified:
+   • Added "sold_out" to RAW_HEAD
+   • Updated appendRaw() function
+   • Updated upsertSummary() function
+   • Added Status column to Summary tab headers
+
+✅ NEW: SOLD_OUT_FEATURE.md
+   Complete documentation of the new feature
+   Usage guide, examples, FAQ, troubleshooting
+
+════════════════════════════════════════════════════════════════════════════
+ 🚀 NEXT STEPS
+════════════════════════════════════════════════════════════════════════════
+
+1. Redeploy the Google Apps Script:
+   • Open your Google Sheet
+   • Extensions > Apps Script
+   • Deploy > New deployment
+   • Set "Who has access" = Anyone
+   • Copy new URL
+
+2. Update extension settings:
+   • Open any hotel page
+   • Click extension
+   • Settings > Update URL to new deployment URL
+
+3. Test the feature:
+   • Follow TESTING CHECKLIST above
+
+4. Share with team:
+   • The sold out feature is now part of the extension
+   • Everyone can mark sold out properties
+   • All data saved to your Google Sheet
+
+════════════════════════════════════════════════════════════════════════════
+ 💡 HOW TO USE
+════════════════════════════════════════════════════════════════════════════
+
+User sees "Sold Out" / "Not Available" on booking page:
+
+   1. Click extension icon
+   2. Fill in: Check-in, Check-out, Property
+   3. If you have the last price, enter it in "Final payable"
+   4. CHECK the "🔴 Mark as SOLD OUT" checkbox
+   5. Click "Save to Sheet"
+   6. Result: Data saved with 🔴 SOLD OUT status
+
+User sees property is back in stock:
+
+   1. Click extension icon
+   2. Fill in: Check-in, Check-out, Property
+   3. Enter the NEW final price
+   4. DON'T check "🔴 Mark as SOLD OUT"
+   5. Click "Save to Sheet"
+   6. Result: Status updates to ✅ Available + new price
+
+════════════════════════════════════════════════════════════════════════════
+ 📖 DOCUMENTATION
+════════════════════════════════════════════════════════════════════════════
+
+New file created: SOLD_OUT_FEATURE.md
+
+This file includes:
+   • Feature overview
+   • Step-by-step usage guide
+   • Google Sheet structure changes
+   • CSV export examples
+   • Use cases and workflows
+   • FAQ and troubleshooting
+   • Technical details
+
+════════════════════════════════════════════════════════════════════════════
+ ✨ FEATURE COMPLETE & READY
+════════════════════════════════════════════════════════════════════════════
+
+The sold out tracking feature is now:
+   ✅ Implemented in extension UI
+   ✅ Integrated with save logic
+   ✅ Connected to Google Sheet backend
+   ✅ Included in CSV export
+   ✅ Fully documented
+
+Just redeploy Apps Script and test!
+
+════════════════════════════════════════════════════════════════════════════

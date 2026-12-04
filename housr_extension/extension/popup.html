@@ -1,0 +1,38 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  body{font:13px system-ui,sans-serif;width:360px;margin:0;padding:12px;color:#1a1a1a}
+  h3{margin:0 0 8px;font-size:15px}
+  label{display:block;font-size:11px;color:#555;margin-top:6px}
+  input,select{width:100%;box-sizing:border-box;padding:5px;font-size:13px}
+  .row{display:flex;gap:8px}.row>div{flex:1}
+  #flags{margin-top:8px;padding:6px;border-radius:4px;font-size:12px}
+  .ok{background:#e6f4ea;color:#137333}.bad{background:#fce8e6;color:#b3261e}.warn{background:#fff4e5;color:#8a5200}
+  button{margin-top:10px;width:100%;padding:8px;font-size:14px;cursor:pointer}
+  #status{margin-top:8px;font-size:12px}
+  details{margin-top:10px;font-size:12px}
+</style></head>
+<body>
+<h3>Housr Price Recorder</h3>
+<div id="msg" class="warn" style="padding:6px;border-radius:4px;display:none"></div>
+<div class="row"><div><label>Site</label><select id="site"><option>housr</option><option>makemytrip</option><option>goibibo</option></select></div>
+<div><label>Property</label><select id="property"></select></div></div>
+<div class="row"><div><label>Check-in</label><input id="checkin" placeholder="YYYY-MM-DD"></div>
+<div><label>Check-out</label><input id="checkout" placeholder="YYYY-MM-DD"></div></div>
+<label>Plan / room (optional)</label><input id="plan">
+<div class="row"><div><label>Listed</label><input id="listed" type="number"></div>
+<div><label>Property discount</label><input id="property_discount" type="number"></div></div>
+<div class="row"><div><label>After discount</label><input id="after_discount" type="number"></div>
+<div><label>Taxes</label><input id="taxes" type="number"></div></div>
+<div class="row"><div><label>Coupon name</label><input id="coupon_name"></div>
+<div><label>Coupon amount</label><input id="coupon_amount" type="number"></div></div>
+<label>Final payable (as shown by the site)</label><input id="final" type="number">
+<div id="flags"></div>
+<button id="save">Save to sheet</button>
+<div id="status"></div>
+<details><summary>Settings</summary>
+<label>Apps Script web app URL</label><input id="url">
+<label>Secret token</label><input id="token" type="password">
+</details>
+<script src="properties.js"></script><script src="parse.js"></script><script src="popup.js"></script>
+</body></html>
