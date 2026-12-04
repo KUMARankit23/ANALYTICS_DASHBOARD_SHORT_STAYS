@@ -8,15 +8,23 @@
 
 import { PricingRecord, PropertyPricing } from '../types/pricing';
 import { Property } from '../types/property';
-
-// Backend API URL (backend stores the Apps Script TOKEN securely)
-const API_BASE = 'http://localhost:3001/api';
+import { apiUrl } from './api';
 
 function normalizeSoldOut(value: unknown): PricingRecord['soldOut'] {
   const status = String(value ?? '').trim().toUpperCase();
   if (status === 'YES') return 'YES';
   if (status === 'NO') return 'NO';
   return 'UNKNOWN';
+}
+
+function nullableString(value: unknown): string | null | undefined {
+  if (typeof value === 'string' || value === null) return value;
+  return undefined;
+}
+
+function nullableIdentifier(value: unknown): string | number | null | undefined {
+  if (typeof value === 'string' || typeof value === 'number' || value === null) return value;
+  return undefined;
 }
 
 // ============================================================================
@@ -66,7 +74,7 @@ async function getPricingRecords(filters?: {
     if (filters?.fromDate) params.append('fromDate', filters.fromDate);
     if (filters?.toDate) params.append('toDate', filters.toDate);
 
-    const url = `${API_BASE}/pricing${params.toString() ? `?${params}` : ''}`;
+    const url = `${apiUrl('/pricing')}${params.toString() ? `?${params}` : ''}`;
     const response = await fetch(url);
     const data = await handleResponse(response);
 
@@ -108,26 +116,44 @@ async function getPricingRecords(filters?: {
  */
 async function getProperties(): Promise<Property[]> {
   try {
-    const url = `${API_BASE}/properties`;
+    const url = apiUrl('/properties');
     const response = await fetch(url);
     const data = await handleResponse(response);
 
     // Transform from Apps Script format to React format
-    return data.map((prop: any) => ({
-      id: prop.property_id,
-      name: prop.property_name,
-      city: prop.city,
-      isActive: prop.is_active,
-      housrUrl: prop.housr_url,
-      makemytripUrl: prop.makemytrip_url,
-      goibiboUrl: prop.goibibo_url,
-      housrPropertyId: prop.housr_property_id,
-      makemytripId: prop.makemytrip_id,
-      goibiboId: prop.goibibo_id,
-      createdAt: prop.created_at,
-      updatedAt: prop.updated_at,
-      notes: prop.notes
-    } as Property));
+    if (!Array.isArray(data)) {
+      throw new APIError('Invalid properties response.');
+    }
+
+    return data.map((value: unknown) => {
+      const prop = typeof value === 'object' && value !== null
+        ? value as Record<string, unknown>
+        : {};
+      const activeValue = prop.is_active;
+      const active = typeof activeValue === 'boolean'
+        ? activeValue
+        : typeof activeValue === 'string' && ['true', 'yes', '1'].includes(activeValue.trim().toLowerCase())
+          ? true
+          : typeof activeValue === 'string' && ['false', 'no', '0'].includes(activeValue.trim().toLowerCase())
+            ? false
+            : null;
+
+      return {
+        id: String(prop.property_id ?? ''),
+        name: String(prop.property_name ?? ''),
+        city: String(prop.city ?? ''),
+        active,
+        housrUrl: nullableString(prop.housr_url),
+        mmtUrl: nullableString(prop.makemytrip_url),
+        goibiboUrl: nullableString(prop.goibibo_url),
+        housrPropertyId: nullableIdentifier(prop.housr_property_id),
+        makemytripId: nullableIdentifier(prop.makemytrip_id),
+        goibiboId: nullableIdentifier(prop.goibibo_id),
+        createdAt: nullableString(prop.created_at),
+        updatedAt: nullableString(prop.updated_at),
+        notes: nullableString(prop.notes)
+      } satisfies Property;
+    });
   } catch (err) {
     console.error('Error fetching properties:', err);
     throw err;
@@ -225,7 +251,7 @@ async function getPricingTrends(property: string, site: 'housr' | 'makemytrip' |
       site
     });
 
-    const url = `${API_BASE}/trends?${params}`;
+    const url = `${apiUrl('/trends')}?${params}`;
     const response = await fetch(url);
     const data = await handleResponse(response);
 

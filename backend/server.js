@@ -22,6 +22,7 @@ import rateLimit from 'express-rate-limit';
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
+import appsScriptProxy from './lib/appsScriptProxy.cjs';
 
 // Load environment variables from .env
 dotenv.config();
@@ -30,7 +31,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 const app = express();
-const PORT = 3001;
+const PORT = Number(process.env.PORT) || 3001;
+const { fetchAppsScriptData } = appsScriptProxy;
 
 // ============================================================================
 // CONFIGURATION
@@ -38,7 +40,10 @@ const PORT = 3001;
 
 const APPS_SCRIPT_URL = process.env.APPS_SCRIPT_URL;
 const APPS_SCRIPT_TOKEN = process.env.APPS_SCRIPT_TOKEN;
-const FRONTEND_ORIGIN = 'http://localhost:5177';
+const FRONTEND_ORIGINS = (process.env.FRONTEND_ORIGINS || process.env.FRONTEND_ORIGIN || 'http://localhost:5177')
+  .split(',')
+  .map(origin => origin.trim())
+  .filter(Boolean);
 const NODE_ENV = process.env.NODE_ENV || 'development';
 
 // Validate critical environment variables
@@ -81,9 +86,8 @@ const healthLimit = rateLimit({
 // CORS configuration - RESTRICT to approved frontend origins
 app.use(cors({
   origin: (origin, callback) => {
-    callback(null, origin === FRONTEND_ORIGIN);
+    callback(null, Boolean(origin && FRONTEND_ORIGINS.includes(origin)));
   },
-  credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
@@ -145,18 +149,8 @@ app.get('/api/health', healthLimit, (req, res) => {
  */
 app.get('/api/properties', async (req, res) => {
   try {
-    const url = `${APPS_SCRIPT_URL}?action=properties&token=${APPS_SCRIPT_TOKEN}`;
-    const response = await fetch(url);
-    const data = await response.json();
-
-    // Validate response from Apps Script
-    if (!data.ok) {
-      console.error('Apps Script error:', data.error);
-      return res.status(500).json({ error: 'Failed to fetch properties' });
-    }
-
-    // Return properties data only (no credentials)
-    res.json(data.data || []);
+    const data = await fetchAppsScriptData('properties');
+    res.json(data || []);
   } catch (err) {
     console.error('Error fetching properties:', err.message);
     res.status(500).json({ error: sanitizeError(err) });
@@ -179,10 +173,7 @@ app.get('/api/pricing', async (req, res) => {
   try {
     const { property, city, site, fromDate, toDate, limit } = req.query;
 
-    // Build query parameters
-    const params = new URLSearchParams({
-      action: 'pricing',
-      token: APPS_SCRIPT_TOKEN,
+    const data = await fetchAppsScriptData('pricing', {
       ...(property && { property }),
       ...(city && { city }),
       ...(site && { site }),
@@ -191,16 +182,7 @@ app.get('/api/pricing', async (req, res) => {
       ...(limit && { limit })
     });
 
-    const url = `${APPS_SCRIPT_URL}?${params}`;
-    const response = await fetch(url);
-    const data = await response.json();
-
-    if (!data.ok) {
-      console.error('Apps Script error:', data.error);
-      return res.status(500).json({ error: 'Failed to fetch pricing' });
-    }
-
-    res.json(data.data || []);
+    res.json(data || []);
   } catch (err) {
     console.error('Error fetching pricing:', err.message);
     res.status(500).json({ error: sanitizeError(err) });
@@ -238,24 +220,13 @@ app.get('/api/trends', async (req, res) => {
     }
 
     // Build URL with proper encoding
-    const params = new URLSearchParams({
-      action: 'trends',
-      token: APPS_SCRIPT_TOKEN,
-      property: property,
-      site: site,
+    const data = await fetchAppsScriptData('trends', {
+      property,
+      site,
       ...(days && { days })
     });
 
-    const url = `${APPS_SCRIPT_URL}?${params}`;
-    const response = await fetch(url);
-    const data = await response.json();
-
-    if (!data.ok) {
-      console.error('Apps Script error:', data.error);
-      return res.status(500).json({ error: 'Failed to fetch trends' });
-    }
-
-    res.json(data.data || {});
+    res.json(data || {});
   } catch (err) {
     console.error('Error fetching trends:', err.message);
     res.status(500).json({ error: sanitizeError(err) });
@@ -438,7 +409,7 @@ app.listen(PORT, 'localhost', () => {
   console.log('='.repeat(60));
   console.log(`📍 Server: http://localhost:${PORT}`);
   console.log(`📋 Health Check: http://localhost:${PORT}/api/health`);
-  console.log(`🌐 Frontend Origin: ${FRONTEND_ORIGIN}`);
+  console.log(`🌐 Frontend Origins: ${FRONTEND_ORIGINS.join(', ')}`);
   console.log(`🔧 Environment: ${NODE_ENV}`);
   console.log('⏱️  Rate Limiting: 100 req/15min (general), 20 req/15min (mutations)');
   console.log('='.repeat(60));

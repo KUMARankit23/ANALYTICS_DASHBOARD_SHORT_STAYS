@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            dashboard/package-lock.json
+            backend/package-lock.json
+
+      - name: Install dashboard dependencies
+        run: npm ci --prefix dashboard
+
+      - name: Install backend dependencies
+        run: npm ci --prefix backend
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+
+      - name: Lint dashboard
+        run: npm run lint --prefix dashboard
+
+      - name: Type-check dashboard
+        run: npm run typecheck --prefix dashboard
+
+      - name: Build dashboard
+        run: npm run build --prefix dashboard
+
+      - name: Test backend API handlers
+        run: npm test --prefix backend

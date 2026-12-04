@@ -25,6 +25,11 @@ SCRAPED_DATA_*.json
 
 # Local workspace content outside the published dashboard/backend scope
 /.github/
+!/.github/
+/.github/*
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/**
 /.vscode/
 /apps_script/
 /assets/
