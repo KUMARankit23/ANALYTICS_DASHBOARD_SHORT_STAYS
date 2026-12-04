@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AlertCircle, CheckCircle, FileText } from 'lucide-react';
+import { AlertCircle, CheckCircle, FileText, Calendar } from 'lucide-react';
 import { DataStateBadge } from '../components/ui/DataStateBadge';
 import { usePricingRecords } from '../hooks/usePricingRecords';
 import { availabilityOf } from '../lib/metrics';
@@ -25,16 +25,26 @@ export const CollectionLogs: React.FC = () => {
   const request = usePricingRecords();
   const [filterSite, setFilterSite] = useState<SiteFilter>('all');
   const [filterStatus, setFilterStatus] = useState<StatusFilter>('all');
+  const [filterDateFrom, setFilterDateFrom] = useState<string>('');
+  const [filterDateTo, setFilterDateTo] = useState<string>('');
+  
   const sortedRecords = useMemo(() => [...request.data].sort(
     (left, right) => Date.parse(right.capturedAt) - Date.parse(left.capturedAt)
   ), [request.data]);
+  
   const filteredRecords = useMemo(() => sortedRecords.filter(record => {
     const matchesSite = filterSite === 'all' || record.site === filterSite;
     const matchesStatus = filterStatus === 'all'
       || (filterStatus === 'valid' && isValid(record))
       || (filterStatus === 'warning' && !isValid(record));
-    return matchesSite && matchesStatus;
-  }), [sortedRecords, filterSite, filterStatus]);
+    
+    // Date filter: compare dates only (YYYY-MM-DD)
+    const recordDate = record.capturedAt.split('T')[0];
+    const matchesDateFrom = !filterDateFrom || recordDate >= filterDateFrom;
+    const matchesDateTo = !filterDateTo || recordDate <= filterDateTo;
+    
+    return matchesSite && matchesStatus && matchesDateFrom && matchesDateTo;
+  }), [sortedRecords, filterSite, filterStatus, filterDateFrom, filterDateTo]);
   const warningCount = sortedRecords.filter(record =>
     pricingService.validatePricingRecord(record).length > 0
     || availabilityOf(record) === 'unknown'
@@ -58,16 +68,19 @@ export const CollectionLogs: React.FC = () => {
       )}
 
       <section className="rounded-lg border border-line bg-surface-panel p-4" aria-label="Collection log filters">
-        <div className="mb-4 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-          <div>
-            <h2 className="text-sm font-semibold text-ink-primary">Collection records</h2>
-            <p className="mt-1 text-xs text-ink-secondary">{formatNumber(sortedRecords.length)} returned observations.</p>
-          </div>
-          <div className="w-full sm:w-auto">
-            <DataStateBadge state={request.dataState} updatedAt={request.updatedAt} compact />
+        <div className="mb-4 flex flex-col gap-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex-1 min-w-0">
+              <h2 className="text-sm font-semibold text-ink-primary">Collection records</h2>
+              <p className="mt-1 text-xs text-ink-secondary">{formatNumber(sortedRecords.length)} returned observations.</p>
+            </div>
+            <div className="flex-shrink-0">
+              <DataStateBadge state={request.dataState} updatedAt={request.updatedAt} compact />
+            </div>
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="block">
             <span className="mb-1 block text-[13px] font-medium text-ink-secondary">OTA channel</span>
             <select
@@ -82,6 +95,7 @@ export const CollectionLogs: React.FC = () => {
               <option value="goibibo">Goibibo</option>
             </select>
           </label>
+
           <label className="block">
             <span className="mb-1 block text-[13px] font-medium text-ink-secondary">Record status</span>
             <select
@@ -94,6 +108,34 @@ export const CollectionLogs: React.FC = () => {
               <option value="valid">Valid</option>
               <option value="warning">Warnings or unknown status</option>
             </select>
+          </label>
+
+          <label className="block">
+            <span className="mb-1 flex items-center gap-1 text-[13px] font-medium text-ink-secondary">
+              <Calendar aria-hidden="true" size={14} />
+              From date
+            </span>
+            <input
+              type="date"
+              aria-label="Filter from date"
+              value={filterDateFrom}
+              onChange={event => setFilterDateFrom(event.target.value)}
+              className="h-10 w-full rounded-md border border-line bg-surface-panel px-3 text-sm text-ink-primary focus-visible:outline"
+            />
+          </label>
+
+          <label className="block">
+            <span className="mb-1 flex items-center gap-1 text-[13px] font-medium text-ink-secondary">
+              <Calendar aria-hidden="true" size={14} />
+              To date
+            </span>
+            <input
+              type="date"
+              aria-label="Filter to date"
+              value={filterDateTo}
+              onChange={event => setFilterDateTo(event.target.value)}
+              className="h-10 w-full rounded-md border border-line bg-surface-panel px-3 text-sm text-ink-primary focus-visible:outline"
+            />
           </label>
         </div>
       </section>
@@ -121,9 +163,9 @@ export const CollectionLogs: React.FC = () => {
       </section>
 
       <section className="overflow-hidden rounded-lg border border-line bg-surface-panel" aria-label="Collection log table">
-        <div className="flex flex-col items-start justify-between gap-3 border-b border-line px-4 py-3 sm:flex-row sm:items-center">
-          <h2 className="text-sm font-semibold text-ink-primary">Captured observations</h2>
-          <div className="w-full sm:w-auto">
+        <div className="flex flex-col gap-2 border-b border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="flex-1 min-w-0 text-sm font-semibold text-ink-primary">Captured observations</h2>
+          <div className="flex-shrink-0">
             <DataStateBadge state={request.dataState} updatedAt={request.updatedAt} compact />
           </div>
         </div>
