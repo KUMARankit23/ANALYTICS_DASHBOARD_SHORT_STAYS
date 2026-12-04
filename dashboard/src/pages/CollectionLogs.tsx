@@ -58,12 +58,14 @@ export const CollectionLogs: React.FC = () => {
       )}
 
       <section className="rounded-lg border border-line bg-surface-panel p-4" aria-label="Collection log filters">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-4 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-sm font-semibold text-ink-primary">Collection records</h2>
             <p className="mt-1 text-xs text-ink-secondary">{formatNumber(sortedRecords.length)} returned observations.</p>
           </div>
-          <DataStateBadge state={request.dataState} updatedAt={request.updatedAt} compact />
+          <div className="w-full sm:w-auto">
+            <DataStateBadge state={request.dataState} updatedAt={request.updatedAt} compact />
+          </div>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block">
@@ -119,9 +121,11 @@ export const CollectionLogs: React.FC = () => {
       </section>
 
       <section className="overflow-hidden rounded-lg border border-line bg-surface-panel" aria-label="Collection log table">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
+        <div className="flex flex-col items-start justify-between gap-3 border-b border-line px-4 py-3 sm:flex-row sm:items-center">
           <h2 className="text-sm font-semibold text-ink-primary">Captured observations</h2>
-          <DataStateBadge state={request.dataState} updatedAt={request.updatedAt} compact />
+          <div className="w-full sm:w-auto">
+            <DataStateBadge state={request.dataState} updatedAt={request.updatedAt} compact />
+          </div>
         </div>
         {request.loading ? (
           <p className="p-6 text-sm text-ink-secondary" aria-busy="true">Loading collection records…</p>
