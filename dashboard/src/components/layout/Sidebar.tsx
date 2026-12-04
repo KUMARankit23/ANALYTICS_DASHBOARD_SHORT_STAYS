@@ -126,7 +126,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onPageChange }) =
               <span aria-hidden="true" className="absolute inset-y-2 left-0 w-0.5 rounded-r bg-brand" />
             )}
             <Icon aria-hidden="true" size={18} strokeWidth={1.8} className="shrink-0" />
-            <span className={!mobile && collapsed ? 'sr-only' : 'truncate'}>{item.label}</span>
+            <span className={!mobile && collapsed ? 'sr-only' : 'flex-1 truncate text-left'}>{item.label}</span>
           </button>
         );
       })}
@@ -150,7 +150,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onPageChange }) =
       <aside
         aria-label="Primary navigation"
         className={`hidden h-screen shrink-0 border-r border-line bg-surface-panel transition-[width] duration-150 ease-out lg:flex ${
-          collapsed ? 'w-16' : 'w-64'
+          collapsed ? 'w-16' : 'w-80'
         }`}
       >
         <div className="flex min-w-0 flex-1 flex-col">
