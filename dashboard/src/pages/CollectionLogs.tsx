@@ -202,7 +202,7 @@ export const CollectionLogs: React.FC = () => {
                         <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium ${
                           availability === 'available' ? 'bg-semantic-success-subtle text-success-fg'
                             : availability === 'sold_out' ? 'bg-semantic-danger-subtle text-danger-fg'
-                              : 'bg-surface-muted text-ink-secondary'
+                              : 'bg-surface-hover text-ink-secondary'
                         }`}>
                           {availability === 'available' ? <CheckCircle aria-hidden="true" size={13} /> : <AlertCircle aria-hidden="true" size={13} />}
                           {availability === 'available' ? 'Available' : availability === 'sold_out' ? 'Sold out' : 'Unknown'}

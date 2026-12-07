@@ -153,7 +153,7 @@ export const PropertyPricing: React.FC = () => {
               value={filters.search}
               onChange={event => setFilters(current => ({ ...current, search: event.target.value }))}
               placeholder="Name or city"
-              className="h-10 w-full rounded-md border border-line bg-surface-1 pl-9 pr-3 text-sm text-ink-primary placeholder:text-ink-muted focus-visible:outline"
+              className="h-10 w-full rounded-md border border-line-control bg-surface-1 pl-9 pr-3 text-sm text-ink-primary placeholder:text-ink-muted focus-visible:outline"
             />
           </label>
           <label className="block">
@@ -162,7 +162,7 @@ export const PropertyPricing: React.FC = () => {
               aria-label="Filter by OTA"
               value={filters.ota}
               onChange={event => setFilters(current => ({ ...current, ota: event.target.value as PricingFilters['ota'] }))}
-              className="h-10 w-full rounded-md border border-line bg-surface-1 px-3 text-sm text-ink-primary focus-visible:outline"
+              className="h-10 w-full rounded-md border border-line-control bg-surface-1 px-3 text-sm text-ink-primary focus-visible:outline"
             >
               <option value="all">All OTAs</option>
               <option value="housr">Housr</option>
@@ -257,3 +257,5 @@ export const PropertyPricing: React.FC = () => {
     </div>
   );
 };
+
+

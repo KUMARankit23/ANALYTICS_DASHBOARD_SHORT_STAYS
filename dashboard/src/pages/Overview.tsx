@@ -568,13 +568,13 @@ export const Overview: React.FC<OverviewProps> = ({ onViewAll, onOpenProperty, o
                         setSelectedGap(gap);
                         onOpenProperty?.(gap);
                       }}
-                      className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-md p-2 text-left hover:bg-surface-muted focus-visible:outline"
+                      className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-md p-2 text-left hover:bg-surface-hover focus-visible:outline"
                     >
                       <span className="truncate text-sm font-medium text-ink-primary">
                         {index + 1}. {gap.property}
                       </span>
                       <span className="tabular-nums text-sm font-semibold text-ink-primary">{formatINR(gap.gap)}</span>
-                      <span className="h-1.5 overflow-hidden rounded-full bg-surface-muted">
+                      <span className="h-1.5 overflow-hidden rounded-full bg-surface-hover">
                         <span className="block h-full rounded-full bg-brand" style={{ width: `${width}%` }} />
                       </span>
                       <span className="text-right text-xs text-ink-secondary">
@@ -758,7 +758,7 @@ export const Overview: React.FC<OverviewProps> = ({ onViewAll, onOpenProperty, o
                         <th
                           key={column}
                           scope="col"
-                          className="sticky top-0 z-10 border-b border-line bg-surface-muted px-3 py-2 font-semibold"
+                          className="sticky top-0 z-10 border-b border-line bg-surface-header px-3 py-2 font-semibold"
                           style={{ backgroundColor: 'var(--color-panel-muted)' }}
                         >
                           {column}
@@ -768,7 +768,7 @@ export const Overview: React.FC<OverviewProps> = ({ onViewAll, onOpenProperty, o
                   </thead>
                   <tbody className="divide-y divide-line">
                     {selectedDetail.rows.map(row => (
-                      <tr key={row.id} className="hover:bg-surface-muted">
+                      <tr key={row.id} className="hover:bg-surface-hover">
                         {row.cells.map((cell, index) => (
                           <td key={`${row.id}|${index}`} className="max-w-64 px-3 py-2 text-ink-primary">
                             {cell}

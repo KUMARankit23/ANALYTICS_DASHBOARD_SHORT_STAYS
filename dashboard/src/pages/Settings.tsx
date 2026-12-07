@@ -27,7 +27,7 @@ export const Settings: React.FC = () => {
             </button>
           </div>
         ) : properties.loading ? (
-          <p className="mt-5 rounded-md border border-line bg-surface-muted p-4 text-sm text-ink-secondary" aria-busy="true">
+          <p className="mt-5 rounded-md border border-line bg-surface-hover p-4 text-sm text-ink-secondary" aria-busy="true">
             Loading configuration status…
           </p>
         ) : (
@@ -50,3 +50,5 @@ export const Settings: React.FC = () => {
     </div>
   );
 };
+
+

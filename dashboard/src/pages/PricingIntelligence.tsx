@@ -47,7 +47,7 @@ function statusClass(status: PricingRuleStatus): string {
   if (status === 'Website too high') return 'bg-semantic-warning-subtle text-warning-fg';
   if (status === 'Target met') return 'bg-semantic-success-subtle text-success-fg';
   if (status === 'No competitor rate') return 'bg-semantic-info-subtle text-info-fg';
-  return 'bg-surface-muted text-ink-secondary';
+  return 'bg-surface-hover text-ink-secondary';
 }
 
 function captureTitle(checkin: string, capturedAt: string | null): string {
@@ -124,7 +124,7 @@ export const PricingIntelligence: React.FC = () => {
           </div>
         </div>
         <p
-          className="mt-3 rounded-md bg-surface-muted p-3 text-xs leading-5 text-ink-secondary"
+          className="mt-3 rounded-md bg-surface-hover p-3 text-xs leading-5 text-ink-secondary"
           title="Website target = lowest available competitor OTA final × 0.90. Price cut needed = max(0, Housr final − website target). Website cheaper than OTA by = (lowest OTA final − Housr final) ÷ lowest OTA final × 100. A negative percentage means Housr is more expensive."
         >
           Rule: the Housr website final price should be at least 10% below the lowest available competitor final. Target = lowest OTA final × 90%; a negative “cheaper by” value means Housr is more expensive.
@@ -183,7 +183,7 @@ export const PricingIntelligence: React.FC = () => {
               </caption>
               <thead>
                 <tr className="text-center text-xs font-semibold">
-                  <th scope="colgroup" colSpan={3} className="sticky top-0 z-30 h-8 border-b border-line bg-surface-muted px-3 text-ink-primary">
+                  <th scope="colgroup" colSpan={3} className="sticky top-0 z-30 h-8 border-b border-line bg-surface-header px-3 text-ink-primary">
                     Capture
                   </th>
                   <th
@@ -210,7 +210,7 @@ export const PricingIntelligence: React.FC = () => {
                   >
                     Goibibo
                   </th>
-                  <th scope="colgroup" colSpan={6} className="sticky top-0 z-30 h-8 border-b border-line bg-surface-muted px-3 text-ink-primary">
+                  <th scope="colgroup" colSpan={6} className="sticky top-0 z-30 h-8 border-b border-line bg-surface-header px-3 text-ink-primary">
                     Check against the rule
                   </th>
                 </tr>
@@ -225,7 +225,7 @@ export const PricingIntelligence: React.FC = () => {
                     <th
                       key={`${column}|${index}`}
                       scope="col"
-                      className="sticky top-8 z-20 whitespace-nowrap border-b border-line bg-surface-muted px-3 py-2 font-semibold"
+                      className="sticky top-8 z-20 whitespace-nowrap border-b border-line bg-surface-header px-3 py-2 font-semibold"
                       style={{ backgroundColor: 'var(--color-panel-muted)' }}
                     >
                       {column}
@@ -298,3 +298,5 @@ export const PricingIntelligence: React.FC = () => {
     </div>
   );
 };
+
+

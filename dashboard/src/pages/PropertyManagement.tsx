@@ -90,7 +90,7 @@ export const PropertyManagement: React.FC = () => {
         )}
 
         {showAddForm && (
-          <form onSubmit={handleAddProperty} className="mt-5 grid grid-cols-1 items-end gap-3 rounded-md border border-line bg-surface-muted p-4 sm:grid-cols-3">
+          <form onSubmit={handleAddProperty} className="mt-5 grid grid-cols-1 items-end gap-3 rounded-md border border-line bg-surface-hover p-4 sm:grid-cols-3">
             <label className="block">
               <span className="mb-1 block text-[13px] font-medium text-ink-secondary">Property name</span>
               <input
@@ -147,7 +147,7 @@ export const PropertyManagement: React.FC = () => {
         <div className="overflow-hidden rounded-lg border border-line bg-surface-1">
           <div className="overflow-x-auto focus-visible:outline" tabIndex={0} aria-label="Property portfolio table">
             <table className="w-full min-w-[760px] text-sm">
-              <thead className="sticky top-0 bg-surface-muted text-left text-ink-secondary">
+              <thead className="sticky top-0 bg-surface-header text-left text-ink-secondary">
                 <tr>
                   <th className="px-4 py-3 font-medium">Property</th>
                   <th className="px-4 py-3 font-medium">City</th>
@@ -205,3 +205,5 @@ export const PropertyManagement: React.FC = () => {
     </div>
   );
 };
+
+
