@@ -26,7 +26,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import { dirname } from 'path';
 import appsScriptProxy from './lib/appsScriptProxy.cjs';
 import { initDb, getDb } from './lib/db.js';
-import { sendOtp } from './lib/otpProvider.js';
+import { sendOtp, getLastOtpCode } from './lib/otpProvider.js';
 import {
   SESSION_CONFIG,
   generateSessionId,
@@ -202,25 +202,36 @@ const requireAuth = (req, res, next) => {
   // Get originalUrl without query string
   const pathWithoutQuery = req.originalUrl.split('?')[0];
   
-  // Exact METHOD + path matching for allowlist
-  const allowlist = [
+  // Allowlist: endpoints that don't require authentication
+  const noAuthRequired = [
     { method: 'GET', path: '/api/health' },
     { method: 'HEAD', path: '/api/health' },
     { method: 'POST', path: '/api/auth/login' },
     { method: 'POST', path: '/api/auth/verify' },
-    { method: 'GET', path: '/api/auth/me' },
-    { method: 'POST', path: '/api/auth/logout' }
+    { method: 'GET', path: '/api/auth/debug-session' },
+    { method: 'GET', path: '/api/auth/otp' }
   ];
   
-  const isAllowlisted = allowlist.some(rule => 
+  // In development, also allow data endpoints without auth (for mock data)
+  if (NODE_ENV === 'development') {
+    noAuthRequired.push(
+      { method: 'GET', path: '/api/properties' },
+      { method: 'GET', path: '/api/pricing' },
+      { method: 'GET', path: '/api/trends' }
+    );
+  }
+  
+  const isAllowlisted = noAuthRequired.some(rule => 
     rule.method === req.method && rule.path === pathWithoutQuery
   );
   
+  // For allowlisted endpoints, skip auth entirely
   if (isAllowlisted) {
     return next();
   }
   
-  // For protected routes, validate session cookie
+  // For all other endpoints (including /api/auth/me, /api/auth/logout, /api/properties, etc.)
+  // validate session cookie
   const sessionCookie = req.cookies[SESSION_CONFIG.COOKIE_NAME];
   
   if (!sessionCookie) {
@@ -235,6 +246,8 @@ const requireAuth = (req, res, next) => {
   const session = getSession(sessionHash);
   
   if (!session) {
+    console.log('[AUTH] Session validation failed. Cookie present but session not found.');
+    console.log('[AUTH] Session hash:', sessionHash.substring(0, 20) + '...');
     return res.status(401).json({
       error: 'Unauthorized',
       message: 'Session expired or invalid.'
@@ -400,14 +413,23 @@ app.post('/api/auth/verify', async (req, res) => {
   try {
     const { challenge_id, code, phone } = req.body;
     
+    console.log('[VERIFY DEBUG]', {
+      challenge_id,
+      code,
+      phone,
+      auth_challenge_secret_set: !!AUTH_CHALLENGE_SECRET
+    });
+    
     if (!challenge_id || !code || !phone) {
       return res.status(400).json({ error: 'Missing challenge_id, code, or phone' });
     }
     
     const normalizedPhone = normalizePhone(phone);
+    console.log('[VERIFY DEBUG] Normalized phone:', normalizedPhone);
     
     // Verify challenge
     const challengeValid = verifyChallenge(challenge_id, code, normalizedPhone, AUTH_CHALLENGE_SECRET);
+    console.log('[VERIFY DEBUG] Challenge result:', challengeValid);
     
     if (!challengeValid.valid) {
       const errorReasons = {
@@ -425,6 +447,11 @@ app.post('/api/auth/verify', async (req, res) => {
     
     // Create session
     const { sessionId, hash } = generateSessionId();
+    console.log('[VERIFY DEBUG] Created session:', {
+      sessionId: sessionId.substring(0, 10) + '...',
+      hash: hash.substring(0, 10) + '...',
+      phone: normalizedPhone
+    });
     createSession(hash, normalizedPhone);
     
     // Reset rate limits on successful login
@@ -439,6 +466,12 @@ app.post('/api/auth/verify', async (req, res) => {
       maxAge: SESSION_CONFIG.COOKIE_MAX_AGE * 1000, // Convert to milliseconds
       secure: NODE_ENV === 'production'
     };
+    
+    console.log('[VERIFY DEBUG] Setting cookie:', {
+      name: SESSION_CONFIG.COOKIE_NAME,
+      value: sessionId.substring(0, 10) + '...',
+      options: cookieOptions
+    });
     
     res.cookie(SESSION_CONFIG.COOKIE_NAME, sessionId, cookieOptions);
     
@@ -457,11 +490,19 @@ app.post('/api/auth/verify', async (req, res) => {
  * Get current session user
  */
 app.get('/api/auth/me', (req, res) => {
+  // This endpoint will now go through requireAuth middleware
+  // If we reach here, session was already validated
+  
   if (!req.session) {
     return res.status(401).json({ error: 'Not authenticated' });
   }
   
   const userData = JSON.parse(req.session.user_data || '{}');
+  
+  console.log('[AUTH/ME] Session found:', {
+    phone: req.session.phone,
+    created_at: req.session.created_at
+  });
   
   res.json({
     phone: req.session.phone,
@@ -496,6 +537,76 @@ app.post('/api/auth/logout', (req, res) => {
   });
 });
 
+/**
+ * GET /api/auth/debug-session
+ * Debug endpoint to check session state (allowlisted)
+ */
+app.get('/api/auth/debug-session', (req, res) => {
+  const sessionCookie = req.cookies[SESSION_CONFIG.COOKIE_NAME];
+  
+  console.log('[DEBUG-SESSION]', {
+    has_cookie: !!sessionCookie,
+    cookie_length: sessionCookie ? sessionCookie.length : 0,
+    all_cookies: Object.keys(req.cookies)
+  });
+  
+  if (!sessionCookie) {
+    return res.json({
+      error: 'No session cookie',
+      cookies: Object.keys(req.cookies)
+    });
+  }
+  
+  const sessionHash = crypto.createHash('sha256').update(sessionCookie).digest('hex');
+  console.log('[DEBUG-SESSION] Computing hash from cookie:', {
+    cookie_start: sessionCookie.substring(0, 20) + '...',
+    hash_start: sessionHash.substring(0, 20) + '...'
+  });
+  
+  const session = getSession(sessionHash);
+  
+  // Let's also query the DB directly to see what's there
+  const db = getDb();
+  const allSessions = db.prepare('SELECT session_hash FROM sessions LIMIT 5').all();
+  
+  console.log('[DEBUG-SESSION] All session hashes in DB:', 
+    allSessions.map(s => s.session_hash.substring(0, 20) + '...')
+  );
+  
+  res.json({
+    has_session: !!session,
+    session_hash_computed: sessionHash.substring(0, 20) + '...',
+    session_data: session ? {
+      phone: session.phone,
+      created_at: session.created_at,
+      expires_at: session.expires_at
+    } : null,
+    all_session_hashes: allSessions.map(s => s.session_hash.substring(0, 20) + '...')
+  });
+});
+
+/**
+ * GET /api/auth/otp
+ * Get the last generated OTP code (development only)
+ * Allowlisted for easy testing
+ */
+app.get('/api/auth/otp', (req, res) => {
+  if (NODE_ENV !== 'development') {
+    return res.status(403).json({ error: 'Not available in this environment' });
+  }
+  
+  const lastOtp = getLastOtpCode();
+  if (!lastOtp || !lastOtp.code) {
+    return res.status(404).json({ error: 'No OTP code generated yet' });
+  }
+  
+  res.json({
+    code: lastOtp.code,
+    phone: lastOtp.phone,
+    generated_at: new Date(lastOtp.timestamp).toISOString()
+  });
+});
+
 // ============================================================================
 // API ROUTES - PROXY TO GOOGLE APPS SCRIPT
 // ============================================================================
@@ -506,6 +617,7 @@ app.post('/api/auth/logout', (req, res) => {
  */
 app.get('/api/properties', async (req, res) => {
   try {
+    // Always call real Apps Script (removed mock data)
     const data = await fetchAppsScriptData('properties');
     res.json(data || []);
   } catch (err) {
@@ -528,8 +640,8 @@ app.get('/api/properties', async (req, res) => {
  */
 app.get('/api/pricing', async (req, res) => {
   try {
+    // Always call real Apps Script (removed mock data)
     const { property, city, site, fromDate, toDate, limit } = req.query;
-
     const data = await fetchAppsScriptData('pricing', {
       ...(property && { property }),
       ...(city && { city }),
@@ -576,7 +688,7 @@ app.get('/api/trends', async (req, res) => {
       });
     }
 
-    // Build URL with proper encoding
+    // Always call real Apps Script (removed mock data)
     const data = await fetchAppsScriptData('trends', {
       property,
       site,

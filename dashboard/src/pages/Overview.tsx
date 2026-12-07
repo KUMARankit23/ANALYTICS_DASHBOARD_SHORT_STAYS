@@ -4,7 +4,9 @@ import { KPICard } from '../components/cards/KPICard';
 import { PriceComparisonChart } from '../components/charts/PriceComparisonChart';
 import { TrendChart } from '../components/charts/TrendChart';
 import { DataStateBadge } from '../components/ui/DataStateBadge';
+import { DateFilter } from '../components/filters/DateFilter';
 import { usePricingRecords, useProperties } from '../hooks/usePricingRecords';
+import { useDateFilter } from '../hooks/useDateFilter';
 import {
   availabilityOf,
   deriveLatestAvailabilityRows,
@@ -121,6 +123,7 @@ function CombinedDataState({
 }
 
 export const Overview: React.FC<OverviewProps> = ({ onViewAll, onOpenProperty, onCloseProperty }) => {
+  const { dateRange, updateDateRange, clearDateRange } = useDateFilter();
   const pricing = usePricingRecords();
   const propertyResult = useProperties();
   const [selectedGap, setSelectedGap] = useState<PriceGapRow | null>(null);
@@ -131,21 +134,32 @@ export const Overview: React.FC<OverviewProps> = ({ onViewAll, onOpenProperty, o
   const records = pricing.data;
   const properties = propertyResult.data;
 
-  const comparisonRows = useMemo(() => derivePricingComparison(records), [records]);
+  // Filter records by date range
+  const filteredRecords = useMemo(() => {
+    if (!dateRange.fromDate && !dateRange.toDate) return records;
+    return records.filter(record => {
+      const recordDate = record.capturedAt?.split(' ')[0]; // Extract YYYY-MM-DD
+      if (dateRange.fromDate && recordDate < dateRange.fromDate) return false;
+      if (dateRange.toDate && recordDate > dateRange.toDate) return false;
+      return true;
+    });
+  }, [records, dateRange]);
+
+  const comparisonRows = useMemo(() => derivePricingComparison(filteredRecords), [filteredRecords]);
   const chartRows = useMemo(() => deriveLatestChartRows(comparisonRows), [comparisonRows]);
   const gapSummary = useMemo(
     () => derivePriceGapSummary(comparisonRows, properties),
     [comparisonRows, properties]
   );
   const metrics = useMemo(
-    () => deriveOverviewMetrics(records, properties),
-    [records, properties]
+    () => deriveOverviewMetrics(filteredRecords, properties),
+    [filteredRecords, properties]
   );
   const latestAvailabilityRows = useMemo(
-    () => deriveLatestAvailabilityRows(records, properties),
-    [records, properties]
+    () => deriveLatestAvailabilityRows(filteredRecords, properties),
+    [filteredRecords, properties]
   );
-  const activity = useMemo(() => latestActivity(records), [records]);
+  const activity = useMemo(() => latestActivity(filteredRecords), [filteredRecords]);
   useEffect(() => {
     if (!selectedGap && !selectedDetail) {
       returnFocusRef.current?.focus();
@@ -326,6 +340,11 @@ export const Overview: React.FC<OverviewProps> = ({ onViewAll, onOpenProperty, o
             </p>
           </div>
           <div className="flex items-center gap-3">
+            <DateFilter 
+              dateRange={dateRange}
+              onDateRangeChange={updateDateRange}
+              onClear={clearDateRange}
+            />
             <CombinedDataState pricingState={pricing.dataState} propertyState={propertyResult.dataState} />
             <button
               type="button"
@@ -681,7 +700,10 @@ export const Overview: React.FC<OverviewProps> = ({ onViewAll, onOpenProperty, o
                 const status = availabilityOf(record);
                 const isLowest = selectedRow.lowestOTA?.site === site;
                 return (
-                  <div key={site} className={`rounded-md border p-3 ${isLowest ? 'border-brand bg-brand-subtle' : 'border-line'}`}>
+                  <div
+                    key={site}
+                    className={`rounded-md border p-3 ${isLowest ? 'border-brand bg-brand-subtle' : 'border-line'}`}
+                  >
                     <dt className="text-sm font-semibold text-ink-primary">{otaLabels[site]}</dt>
                     {isLowest && <dd className="mt-1 text-xs font-medium text-brand">Lowest observed price</dd>}
                     <dd className="mt-2 tabular-nums text-base font-semibold text-ink-primary">{formatINR(record?.final)}</dd>
@@ -692,7 +714,7 @@ export const Overview: React.FC<OverviewProps> = ({ onViewAll, onOpenProperty, o
               })}
             </dl>
             {hasSelectedTrend ? (
-              <div className="mt-5">
+              <div className="mt-5" data-trend-chart>
                 <TrendChart
                   data={selectedTrend.points}
                   observations={selectedTrend.observations}

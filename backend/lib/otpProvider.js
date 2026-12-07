@@ -9,12 +9,31 @@ const providers = {};
  * Console OTP Provider - prints code to stdout
  */
 class ConsoleOtpProvider {
+  constructor() {
+    this.lastCode = null;
+    this.lastPhone = null;
+    this.lastTimestamp = null;
+  }
+
   async sendCode(phone, code) {
+    // Store for retrieval in dev mode
+    this.lastCode = code;
+    this.lastPhone = phone;
+    this.lastTimestamp = Date.now();
+
     console.log(`\n${'='.repeat(60)}`);
     console.log(`📞 OTP CODE FOR ${phone}`);
     console.log(`Code: ${code}`);
     console.log(`${'='.repeat(60)}\n`);
     return true;
+  }
+
+  getLastCode() {
+    return {
+      code: this.lastCode,
+      phone: this.lastPhone,
+      timestamp: this.lastTimestamp
+    };
   }
 }
 
@@ -60,4 +79,15 @@ export function getOtpProvider(name) {
 export async function sendOtp(providerName, destination, code) {
   const provider = getOtpProvider(providerName);
   return provider.sendCode(destination, code);
+}
+
+/**
+ * Get last OTP code (development only)
+ */
+export function getLastOtpCode() {
+  const consoleProvider = providers.console;
+  if (consoleProvider && consoleProvider.getLastCode) {
+    return consoleProvider.getLastCode();
+  }
+  return null;
 }

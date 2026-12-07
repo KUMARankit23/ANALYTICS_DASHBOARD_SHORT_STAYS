@@ -42,11 +42,11 @@ export function normalizePhone(phone) {
   
   // Ensure it starts with +
   if (!normalized.startsWith('+')) {
-    // If it's a 10-digit number, assume US
+    // If it's a 10-digit number, assume India (+91)
     if (normalized.match(/^\d{10}$/)) {
-      return `+1${normalized}`;
+      return `+91${normalized}`;
     }
-    // If it's 12 digits (India), add +91
+    // If it's 12 digits (91 + 10 digits for India), add +
     if (normalized.match(/^91\d{10}$/)) {
       return `+${normalized}`;
     }

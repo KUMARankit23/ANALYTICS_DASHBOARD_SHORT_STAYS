@@ -10,10 +10,27 @@ export const fmtCompactINR = (n: number) =>
   new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 1 }).format(n); // ₹1.2L / ₹3.4Cr
 export const fmtPct = (n: number, frac = 1) =>
   new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: frac }).format(n);       // pass 0.052 for 5.2%
-export const fmtDate = (d: Date | string) =>
-  new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ }).format(new Date(d)); // 4 Dec 2026
-export const fmtDateTime = (d: Date | string) =>
-  new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: TZ, timeZoneName: 'short' }).format(new Date(d));
+export const fmtDate = (d: Date | string | null | undefined) => {
+  if (!d) return 'N/A';
+  try {
+    const date = new Date(d);
+    if (isNaN(date.getTime())) return 'N/A';
+    return new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ }).format(date);
+  } catch {
+    return 'N/A';
+  }
+};
+
+export const fmtDateTime = (d: Date | string | null | undefined) => {
+  if (!d) return 'N/A';
+  try {
+    const date = new Date(d);
+    if (isNaN(date.getTime())) return 'N/A';
+    return new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: TZ, timeZoneName: 'short' }).format(date);
+  } catch {
+    return 'N/A';
+  }
+};
 export const fmtRelative = (d: Date | string) => {
   const s = Math.round((new Date(d).getTime() - Date.now()) / 1000);
   const rtf = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' });

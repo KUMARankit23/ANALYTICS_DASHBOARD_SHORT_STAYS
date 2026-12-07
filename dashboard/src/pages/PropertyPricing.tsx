@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Download, Search } from 'lucide-react';
 import { PricingTable } from '../components/tables/PricingTable';
 import { DataStateBadge } from '../components/ui/DataStateBadge';
+import { DateFilter } from '../components/filters/DateFilter';
 import { usePricingRecords } from '../hooks/usePricingRecords';
+import { useDateFilter } from '../hooks/useDateFilter';
 import { derivePricingComparison } from '../lib/metrics';
 import type { OTA } from '../lib/metrics';
 import { formatNumber } from '../lib/format';
@@ -38,12 +40,24 @@ function csvCell(value: string | number | null | undefined): string {
 }
 
 export const PropertyPricing: React.FC = () => {
+  const { dateRange, updateDateRange, clearDateRange } = useDateFilter();
   const request = usePricingRecords();
   const [filters, setFilters] = useState<PricingFilters>(readFiltersFromHash);
   const [pageState, setPageState] = useState({ filterKey: '', page: 1 });
   const filterKey = JSON.stringify(filters);
   const page = pageState.filterKey === filterKey ? pageState.page : 1;
   const comparisons = useMemo(() => derivePricingComparison(request.data), [request.data]);
+
+  // Apply date range filter
+  const filteredByDate = useMemo(() => {
+    if (!dateRange.fromDate && !dateRange.toDate) return comparisons;
+    return comparisons.filter(row => {
+      const rowDate = row.capturedAt?.split(' ')[0];
+      if (dateRange.fromDate && rowDate < dateRange.fromDate) return false;
+      if (dateRange.toDate && rowDate > dateRange.toDate) return false;
+      return true;
+    });
+  }, [comparisons, dateRange]);
 
   useEffect(() => {
     const syncFromHash = () => setFilters(readFiltersFromHash());
@@ -64,13 +78,13 @@ export const PropertyPricing: React.FC = () => {
     if (window.location.hash !== nextHash) window.location.hash = nextHash;
   }, [filters]);
 
-  const filteredRows = useMemo(() => comparisons.filter(row => {
+  const filteredRows = useMemo(() => filteredByDate.filter(row => {
     const matchesSearch = `${row.property} ${row.city}`.toLowerCase().includes(filters.search.toLowerCase());
     const matchesOTA = filters.ota === 'all' || Boolean(row.records[filters.ota]);
     const matchesCheckin = !filters.checkin || row.checkin === filters.checkin;
     const matchesAvailability = filters.availability === 'all' || row.housrAvailability === filters.availability;
     return matchesSearch && matchesOTA && matchesCheckin && matchesAvailability;
-  }), [comparisons, filters]);
+  }), [filteredByDate, filters]);
 
   const pageCount = Math.max(1, Math.ceil(filteredRows.length / filters.pageSize));
   const visibleRows = filteredRows.slice((page - 1) * filters.pageSize, page * filters.pageSize);
@@ -130,6 +144,11 @@ export const PropertyPricing: React.FC = () => {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <DateFilter 
+              dateRange={dateRange}
+              onDateRangeChange={updateDateRange}
+              onClear={clearDateRange}
+            />
             <DataStateBadge state={request.dataState} updatedAt={request.updatedAt} compact />
             <button
               type="button"
