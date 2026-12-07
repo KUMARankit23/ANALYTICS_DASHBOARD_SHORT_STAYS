@@ -72,10 +72,9 @@ if (NODE_ENV === 'development') {
 
 const APPS_SCRIPT_URL = process.env.APPS_SCRIPT_URL;
 const APPS_SCRIPT_TOKEN = process.env.APPS_SCRIPT_TOKEN;
-const FRONTEND_ORIGINS = (process.env.FRONTEND_ORIGINS || process.env.FRONTEND_ORIGIN || 'http://localhost:5177')
-  .split(',')
-  .map(origin => origin.trim())
-  .filter(Boolean);
+const FRONTEND_ORIGINS = process.env.NODE_ENV === 'production'
+  ? (process.env.FRONTEND_ORIGINS || 'https://your-frontend-vercel-url.vercel.app').split(',').map(o => o.trim())
+  : (process.env.FRONTEND_ORIGINS || process.env.FRONTEND_ORIGIN || 'http://localhost:5177').split(',').map(o => o.trim());
 const AUTH_PHONE = process.env.AUTH_PHONE || '+919876543210';
 const AUTH_PASSWORD_HASH = process.env.AUTH_PASSWORD_HASH;
 const AUTH_CHALLENGE_SECRET = process.env.AUTH_CHALLENGE_SECRET;
