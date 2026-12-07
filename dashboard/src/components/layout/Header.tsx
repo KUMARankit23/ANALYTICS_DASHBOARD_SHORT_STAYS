@@ -1,10 +1,13 @@
-import { RefreshCw, Moon, Sun, Clock3 } from 'lucide-react';
+import { RefreshCw, Moon, Sun, Clock3, LogOut } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
+import { authService } from '../../services/authService';
 import '../../styles/tokens.css';
 
 interface HeaderProps {
   title: string;
   onRefresh?: () => void;
+  userRole?: string;
+  onSignOut?: () => void;
 }
 
 const descriptions: Record<string, string> = {
@@ -27,10 +30,20 @@ const sections: Record<string, string> = {
   'Settings & Configuration': 'Workspace settings'
 };
 
-export const Header: React.FC<HeaderProps> = ({ title, onRefresh }) => {
+export const Header: React.FC<HeaderProps> = ({ title, onRefresh, userRole, onSignOut }) => {
   const { theme, toggleTheme } = useTheme();
   const description = descriptions[title] || 'Housr pricing intelligence workspace.';
   const section = sections[title] || 'Workspace';
+
+  const handleSignOut = async () => {
+    try {
+      await authService.logout();
+      onSignOut?.();
+    } catch (err) {
+      console.error('Sign out error:', err);
+      onSignOut?.();
+    }
+  };
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface-1">
@@ -52,6 +65,14 @@ export const Header: React.FC<HeaderProps> = ({ title, onRefresh }) => {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          {userRole && (
+            <span
+              className="hidden items-center gap-1.5 text-xs text-ink-muted px-2 py-1 rounded-md bg-surface-hover lg:inline-flex"
+              title={`Logged in as ${userRole}`}
+            >
+              <span className="hidden xl:inline">Role: {userRole}</span>
+            </span>
+          )}
           <span
             className="hidden items-center gap-1.5 text-xs text-ink-muted lg:inline-flex"
             title="Data refreshes every minute while this page is visible."
@@ -81,6 +102,15 @@ export const Header: React.FC<HeaderProps> = ({ title, onRefresh }) => {
               <span className="hidden sm:inline">Refresh</span>
             </button>
           )}
+          <button
+            type="button"
+            onClick={handleSignOut}
+            aria-label="Sign out"
+            className="inline-flex h-9 shrink-0 items-center gap-2 rounded-md border border-line bg-surface-1 px-3 text-sm font-medium text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
+          >
+            <LogOut aria-hidden="true" size={16} />
+            <span className="hidden sm:inline">Sign Out</span>
+          </button>
         </div>
       </div>
     </header>

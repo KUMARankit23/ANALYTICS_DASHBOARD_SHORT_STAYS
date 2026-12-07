@@ -157,11 +157,16 @@ const healthLimit = rateLimit({
 // CORS configuration - RESTRICT to approved frontend origins
 app.use(cors({
   origin: (origin, callback) => {
-    callback(null, Boolean(origin && FRONTEND_ORIGINS.includes(origin)));
+    if (!origin || FRONTEND_ORIGINS.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
   },
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'HEAD'],
   allowedHeaders: ['Content-Type', 'Authorization'],
-  credentials: true  // Allow httpOnly cookies
+  credentials: true,
+  maxAge: 3600
 }));
 
 // Apply general rate limit to all routes

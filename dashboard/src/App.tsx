@@ -8,6 +8,9 @@ import { HistoricalAnalytics } from './pages/HistoricalAnalytics'
 import { PricingIntelligence } from './pages/PricingIntelligence'
 import { CollectionLogs } from './pages/CollectionLogs'
 import { Settings } from './pages/Settings'
+import { Loader } from './components/auth/Loader'
+import { SignIn } from './components/auth/SignIn'
+import { useAuth, setOn401Handler } from './hooks/useAuth'
 import type { PriceGapRow } from './lib/metrics'
 import './App.css'
 
@@ -29,7 +32,15 @@ function readPageId(): PageId {
 }
 
 const App: FC = () => {
+  const { state: authState, user, error: authError, checkSession } = useAuth()
   const [currentPage, setCurrentPage] = useState<PageId>(readPageId)
+
+  // Set up 401 handler to redirect to sign-in
+  useEffect(() => {
+    setOn401Handler(() => {
+      checkSession();
+    });
+  }, [checkSession]);
 
   useEffect(() => {
     const syncPage = () => setCurrentPage(readPageId())
@@ -103,11 +114,46 @@ const App: FC = () => {
     window.location.reload()
   }
 
+  const handleSignInSuccess = () => {
+    checkSession();
+  }
+
+  const handleSignOut = () => {
+    checkSession();
+  }
+
+  // Loading state
+  if (authState === 'loading') {
+    return <Loader isLoading={true} />
+  }
+
+  // Error state
+  if (authState === 'error') {
+    return (
+      <Loader
+        isLoading={false}
+        error={authError}
+        onRetry={checkSession}
+      />
+    )
+  }
+
+  // Not authenticated - show sign-in
+  if (authState === 'anon') {
+    return <SignIn onSuccess={handleSignInSuccess} />
+  }
+
+  // Authenticated - show dashboard
   return (
     <div className="flex h-screen bg-gray-50">
       <Sidebar currentPage={currentPage} onPageChange={handlePageChange} />
       <div className="flex-1 flex flex-col overflow-hidden">
-        <Header title={getPageTitle()} onRefresh={handleRefresh} />
+        <Header
+          title={getPageTitle()}
+          onRefresh={handleRefresh}
+          userRole={user?.role || 'user'}
+          onSignOut={handleSignOut}
+        />
         <main className="flex-1 overflow-y-auto">
           {renderPage()}
         </main>

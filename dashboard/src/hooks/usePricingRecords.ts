@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { sheetsApi } from '../services/sheetsApi';
+import { setOn401Handler } from './useAuth';
 import type { PricingRecord } from '../types/pricing';
 import { hasIncompletePricingData } from '../lib/metrics';
 
@@ -74,6 +75,7 @@ export function usePricingRecords(): RemoteData<PricingRecord[]> {
   const [error, setError] = useState<Error | null>(null);
   const [dataState, setDataState] = useState<DataState>('UNAVAILABLE');
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
+  const intervalRef = useRef<number>(undefined as any);
 
   const load = useCallback(async () => {
     if (requestInFlight.current) return;
@@ -112,14 +114,37 @@ export function usePricingRecords(): RemoteData<PricingRecord[]> {
 
   useEffect(() => {
     void load();
+    
     const refresh = () => {
-      if (document.visibilityState === 'visible') void load();
+      // Only refresh if document is visible
+      if (document.visibilityState === 'visible') {
+        void load();
+      }
     };
-    const interval = window.setInterval(refresh, AUTO_REFRESH_INTERVAL_MS);
-    document.addEventListener('visibilitychange', refresh);
+    
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        // Resume: load immediately when visible
+        void load();
+        // Restart interval
+        intervalRef.current = window.setInterval(refresh, AUTO_REFRESH_INTERVAL_MS);
+      } else {
+        // Pause: clear interval when hidden
+        if (intervalRef.current !== undefined) {
+          window.clearInterval(intervalRef.current);
+          intervalRef.current = undefined;
+        }
+      }
+    };
+    
+    intervalRef.current = window.setInterval(refresh, AUTO_REFRESH_INTERVAL_MS);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    
     return () => {
-      window.clearInterval(interval);
-      document.removeEventListener('visibilitychange', refresh);
+      if (intervalRef.current !== undefined) {
+        window.clearInterval(intervalRef.current);
+      }
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [load]);
 
@@ -133,6 +158,7 @@ export function useProperties(): RemoteData<PropertyView[]> {
   const [error, setError] = useState<Error | null>(null);
   const [dataState, setDataState] = useState<DataState>('UNAVAILABLE');
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
+  const intervalRef = useRef<number>(undefined as any);
 
   const load = useCallback(async () => {
     if (requestInFlight.current) return;
@@ -172,14 +198,37 @@ export function useProperties(): RemoteData<PropertyView[]> {
 
   useEffect(() => {
     void load();
+    
     const refresh = () => {
-      if (document.visibilityState === 'visible') void load();
+      // Only refresh if document is visible
+      if (document.visibilityState === 'visible') {
+        void load();
+      }
     };
-    const interval = window.setInterval(refresh, AUTO_REFRESH_INTERVAL_MS);
-    document.addEventListener('visibilitychange', refresh);
+    
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        // Resume: load immediately when visible
+        void load();
+        // Restart interval
+        intervalRef.current = window.setInterval(refresh, AUTO_REFRESH_INTERVAL_MS);
+      } else {
+        // Pause: clear interval when hidden
+        if (intervalRef.current !== undefined) {
+          window.clearInterval(intervalRef.current);
+          intervalRef.current = undefined;
+        }
+      }
+    };
+    
+    intervalRef.current = window.setInterval(refresh, AUTO_REFRESH_INTERVAL_MS);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    
     return () => {
-      window.clearInterval(interval);
-      document.removeEventListener('visibilitychange', refresh);
+      if (intervalRef.current !== undefined) {
+        window.clearInterval(intervalRef.current);
+      }
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [load]);
 
