@@ -20,9 +20,11 @@ import express from 'express';
 import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import dotenv from 'dotenv';
+import cookieParser from 'cookie-parser';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
 import appsScriptProxy from './lib/appsScriptProxy.cjs';
+import { authMiddleware } from './middleware/auth.js';
 
 // Load environment variables from .env
 dotenv.config();
@@ -89,11 +91,15 @@ app.use(cors({
     callback(null, Boolean(origin && FRONTEND_ORIGINS.includes(origin)));
   },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true  // Allow httpOnly cookies
 }));
 
 // Apply general rate limit to all routes
 app.use(generalLimit);
+
+// Cookie parser for session management
+app.use(cookieParser());
 
 // JSON body parser
 app.use(express.json());
@@ -374,6 +380,32 @@ app.delete('/api/properties/:id', mutationLimit, async (req, res) => {
 // ============================================================================
 // ERROR HANDLING
 // ============================================================================
+
+// Authentication middleware: Deny-by-default on /api (applied AFTER all specific routes)
+// This catches any /api/* routes that weren't handled by explicit route handlers
+app.use((req, res, next) => {
+  // Only apply auth to /api routes
+  if (!req.path.startsWith('/api')) {
+    return next();
+  }
+  
+  // Check allowlist
+  const ALLOWLIST = ['/api/health', '/api/auth/login', '/api/auth/verify'];
+  if (ALLOWLIST.includes(req.path)) {
+    return next();
+  }
+  
+  // All other /api routes require authentication
+  const sessionId = req.cookies?.session_id;
+  if (!sessionId) {
+    return res.status(401).json({
+      error: 'Unauthorized',
+      message: 'Session required. Please sign in.'
+    });
+  }
+  
+  next();
+});
 
 // 404 - Route not found
 app.use((req, res) => {
