@@ -25,3 +25,8 @@ logs/
 # Temporary
 tmp/
 temp/
+
+# Database (SQLite)
+auth.db
+auth.db-shm
+auth.db-wal

@@ -21,9 +21,27 @@ import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import dotenv from 'dotenv';
 import cookieParser from 'cookie-parser';
-import { fileURLToPath } from 'url';
+import crypto from 'crypto';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { dirname } from 'path';
 import appsScriptProxy from './lib/appsScriptProxy.cjs';
+import { initDb, getDb } from './lib/db.js';
+import { sendOtp } from './lib/otpProvider.js';
+import {
+  SESSION_CONFIG,
+  generateSessionId,
+  getSession,
+  deleteSession,
+  createSession,
+  createChallenge,
+  verifyChallenge,
+  checkRateLimit,
+  recordFailedAttempt,
+  resetRateLimit,
+  normalizePhone,
+  verifyPassword,
+  constantTimeCompare
+} from './lib/authUtils.js';
 import { authMiddleware } from './middleware/auth.js';
 
 // Load environment variables from .env
@@ -47,6 +65,10 @@ const FRONTEND_ORIGINS = (process.env.FRONTEND_ORIGINS || process.env.FRONTEND_O
   .map(origin => origin.trim())
   .filter(Boolean);
 const NODE_ENV = process.env.NODE_ENV || 'development';
+const AUTH_PHONE = process.env.AUTH_PHONE || '+919876543210';
+const AUTH_PASSWORD_HASH = process.env.AUTH_PASSWORD_HASH;
+const AUTH_CHALLENGE_SECRET = process.env.AUTH_CHALLENGE_SECRET;
+const OTP_PROVIDER = process.env.OTP_PROVIDER || 'console';
 
 // Validate critical environment variables
 if (!APPS_SCRIPT_URL || !APPS_SCRIPT_TOKEN) {
@@ -56,6 +78,28 @@ if (!APPS_SCRIPT_URL || !APPS_SCRIPT_TOKEN) {
   console.error('Please configure .env file with these values.');
   process.exit(1);
 }
+
+if (!AUTH_PASSWORD_HASH) {
+  console.error('❌ ERROR: Missing AUTH_PASSWORD_HASH in .env');
+  console.error('Run: node setup-auth.js to generate credentials');
+  process.exit(1);
+}
+
+if (!AUTH_CHALLENGE_SECRET) {
+  console.error('❌ ERROR: Missing AUTH_CHALLENGE_SECRET in .env');
+  console.error('Run: node setup-auth.js to generate credentials');
+  process.exit(1);
+}
+
+// Refuse to start in production with console OTP provider
+if (NODE_ENV === 'production' && OTP_PROVIDER === 'console') {
+  console.error('❌ ERROR: Cannot use console OTP provider in production');
+  console.error('Set OTP_PROVIDER=sms or OTP_PROVIDER=email in production');
+  process.exit(1);
+}
+
+// Initialize database
+initDb();
 
 // ============================================================================
 // MIDDLEWARE
@@ -121,19 +165,20 @@ app.use((req, res, next) => {
 // ============================================================================
 // AUTHENTICATION MIDDLEWARE - DENY BY DEFAULT
 // ============================================================================
-// Allowlist: GET /api/health, POST /api/auth/login, POST /api/auth/verify
+// Allowlist: GET /api/health, POST /api/auth/login, POST /api/auth/verify, GET /api/auth/me
 // Everything else returns 401
-// Note: No cookie validation in Step 1 - just enforce allowlist (Step 2 adds session validation)
 
 const requireAuth = (req, res, next) => {
-  // Get originalUrl without query string (e.g., /api/properties from /api/properties?limit=10)
+  // Get originalUrl without query string
   const pathWithoutQuery = req.originalUrl.split('?')[0];
   
   // Exact METHOD + path matching for allowlist
   const allowlist = [
     { method: 'GET', path: '/api/health' },
     { method: 'POST', path: '/api/auth/login' },
-    { method: 'POST', path: '/api/auth/verify' }
+    { method: 'POST', path: '/api/auth/verify' },
+    { method: 'GET', path: '/api/auth/me' },
+    { method: 'POST', path: '/api/auth/logout' }
   ];
   
   const isAllowlisted = allowlist.some(rule => 
@@ -144,14 +189,73 @@ const requireAuth = (req, res, next) => {
     return next();
   }
   
-  // All other /api routes are denied
-  return res.status(401).json({
-    error: 'Unauthorized',
-    message: 'This endpoint requires authentication.'
-  });
+  // For protected routes, validate session cookie
+  const sessionCookie = req.cookies[SESSION_CONFIG.COOKIE_NAME];
+  
+  if (!sessionCookie) {
+    return res.status(401).json({
+      error: 'Unauthorized',
+      message: 'Session required. Please sign in.'
+    });
+  }
+  
+  // Hash the session ID to look up in DB
+  const sessionHash = crypto.createHash('sha256').update(sessionCookie).digest('hex');
+  const session = getSession(sessionHash);
+  
+  if (!session) {
+    return res.status(401).json({
+      error: 'Unauthorized',
+      message: 'Session expired or invalid.'
+    });
+  }
+  
+  // Store session in request for use in route handlers
+  req.session = session;
+  next();
 };
 
 app.use('/api', requireAuth);
+
+// ============================================================================
+// ORIGIN CHECK - For cookie-authenticated state-changing requests
+// ============================================================================
+// POST, PUT, PATCH, DELETE require Origin header to match FRONTEND_ORIGINS
+// This protects against CSRF attacks on cookie sessions
+
+const originCheck = (req, res, next) => {
+  const statefulMethods = ['POST', 'PUT', 'PATCH', 'DELETE'];
+  
+  if (!statefulMethods.includes(req.method)) {
+    return next();
+  }
+  
+  // Skip origin check for allowlisted auth endpoints (they're not cookie-authenticated)
+  const allowlistedNoOriginCheck = [
+    '/api/auth/login',
+    '/api/auth/verify'
+  ];
+  
+  if (allowlistedNoOriginCheck.some(path => req.originalUrl.startsWith(path))) {
+    return next();
+  }
+  
+  // If this route requires a session, check the Origin header
+  if (req.session) {
+    const origin = req.get('origin');
+    
+    if (!origin || !FRONTEND_ORIGINS.includes(origin)) {
+      return res.status(403).json({
+        error: 'Forbidden',
+        message: 'Origin not allowed for this operation'
+      });
+    }
+  }
+  
+  next();
+};
+
+app.use('/api', originCheck);
 
 // ============================================================================
 // SECURITY: Sanitize error responses (NO credentials exposed)
@@ -177,6 +281,186 @@ app.get('/api/health', healthLimit, (req, res) => {
     status: 'healthy',
     timestamp: new Date().toISOString(),
     environment: NODE_ENV
+  });
+});
+
+// ============================================================================
+// AUTHENTICATION ENDPOINTS
+// ============================================================================
+
+/**
+ * POST /api/auth/login
+ * Initiate login with phone and password
+ * Returns: challenge_id and 200 (regardless of phone/password validity)
+ */
+app.post('/api/auth/login', async (req, res) => {
+  try {
+    const { phone, password } = req.body;
+    
+    if (!phone || !password) {
+      return res.status(400).json({ error: 'Missing phone or password' });
+    }
+    
+    // Normalize phone to E.164
+    const normalizedPhone = normalizePhone(phone);
+    
+    // Check rate limit by phone
+    const phoneLimitKey = `login_phone:${normalizedPhone}`;
+    const phoneLimit = checkRateLimit(phoneLimitKey, 5);
+    
+    if (!phoneLimit.allowed) {
+      return res.status(429).json({ error: 'Too many attempts. Try again later.' });
+    }
+    
+    // Check rate limit by IP
+    const ip = req.ip;
+    const ipLimitKey = `login_ip:${ip}`;
+    const ipLimit = checkRateLimit(ipLimitKey, 20);
+    
+    if (!ipLimit.allowed) {
+      return res.status(429).json({ error: 'Too many login attempts from this IP. Try again later.' });
+    }
+    
+    // Verify credentials (generic 401 for any failure)
+    const phoneValid = constantTimeCompare(normalizedPhone, AUTH_PHONE);
+    const passwordValid = await verifyPassword(password, AUTH_PASSWORD_HASH);
+    
+    if (!phoneValid || !passwordValid) {
+      // Record failed attempt for rate limiting
+      recordFailedAttempt(phoneLimitKey);
+      recordFailedAttempt(ipLimitKey);
+      
+      // Generic 401 - don't reveal which field failed
+      return res.status(401).json({
+        error: 'Invalid credentials',
+        message: 'Phone or password incorrect.'
+      });
+    }
+    
+    // Create challenge for OTP verification
+    const { challengeId, code } = createChallenge(normalizedPhone, AUTH_CHALLENGE_SECRET);
+    
+    // Send OTP code (console logs it in development)
+    try {
+      await sendOtp(OTP_PROVIDER, normalizedPhone, code);
+    } catch (err) {
+      console.error('Failed to send OTP:', err.message);
+      return res.status(500).json({ error: 'Failed to send OTP' });
+    }
+    
+    // Return challenge ID (don't send code to client)
+    res.json({
+      ok: true,
+      challenge_id: challengeId,
+      message: `OTP sent to ${normalizedPhone}`
+    });
+  } catch (err) {
+    console.error('Login error:', err.message);
+    res.status(500).json({ error: sanitizeError(err) });
+  }
+});
+
+/**
+ * POST /api/auth/verify
+ * Verify OTP code and create session
+ */
+app.post('/api/auth/verify', async (req, res) => {
+  try {
+    const { challenge_id, code, phone } = req.body;
+    
+    if (!challenge_id || !code || !phone) {
+      return res.status(400).json({ error: 'Missing challenge_id, code, or phone' });
+    }
+    
+    const normalizedPhone = normalizePhone(phone);
+    
+    // Verify challenge
+    const challengeValid = verifyChallenge(challenge_id, code, normalizedPhone, AUTH_CHALLENGE_SECRET);
+    
+    if (!challengeValid.valid) {
+      const errorReasons = {
+        'challenge_not_found': 'Challenge expired or not found',
+        'already_used': 'Challenge already used',
+        'max_attempts_exceeded': 'Too many incorrect attempts',
+        'invalid_code': 'Invalid code'
+      };
+      
+      return res.status(401).json({
+        error: 'Verification failed',
+        message: errorReasons[challengeValid.reason] || 'Invalid code'
+      });
+    }
+    
+    // Create session
+    const { sessionId, hash } = generateSessionId();
+    createSession(hash, normalizedPhone);
+    
+    // Reset rate limits on successful login
+    resetRateLimit(`login_phone:${normalizedPhone}`);
+    resetRateLimit(`login_ip:${req.ip}`);
+    
+    // Set secure HttpOnly cookie
+    const cookieOptions = {
+      httpOnly: true,
+      path: SESSION_CONFIG.COOKIE_PATH,
+      sameSite: 'Lax',
+      maxAge: SESSION_CONFIG.COOKIE_MAX_AGE * 1000, // Convert to milliseconds
+      secure: NODE_ENV === 'production'
+    };
+    
+    res.cookie(SESSION_CONFIG.COOKIE_NAME, sessionId, cookieOptions);
+    
+    res.json({
+      ok: true,
+      message: 'Session created'
+    });
+  } catch (err) {
+    console.error('Verify error:', err.message);
+    res.status(500).json({ error: sanitizeError(err) });
+  }
+});
+
+/**
+ * GET /api/auth/me
+ * Get current session user
+ */
+app.get('/api/auth/me', (req, res) => {
+  if (!req.session) {
+    return res.status(401).json({ error: 'Not authenticated' });
+  }
+  
+  const userData = JSON.parse(req.session.user_data || '{}');
+  
+  res.json({
+    phone: req.session.phone,
+    created_at: req.session.created_at,
+    ...userData
+  });
+});
+
+/**
+ * POST /api/auth/logout
+ * Delete session and clear cookie
+ */
+app.post('/api/auth/logout', (req, res) => {
+  if (req.session) {
+    deleteSession(req.session.session_hash);
+  }
+  
+  // Send expiring Set-Cookie to clear the cookie
+  const cookieOptions = {
+    httpOnly: true,
+    path: SESSION_CONFIG.COOKIE_PATH,
+    sameSite: 'Lax',
+    maxAge: 0, // Expire immediately
+    secure: NODE_ENV === 'production'
+  };
+  
+  res.cookie(SESSION_CONFIG.COOKIE_NAME, '', cookieOptions);
+  
+  res.json({
+    ok: true,
+    message: 'Logged out'
   });
 });
 
@@ -447,7 +731,6 @@ app.use((err, req, res, next) => {
 export { app };
 
 // Use pathToFileURL for Windows compatibility
-import { pathToFileURL } from 'url';
 const isDirectRun = import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isDirectRun) {
