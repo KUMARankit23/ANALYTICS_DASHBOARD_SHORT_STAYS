@@ -50,9 +50,21 @@ dotenv.config();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-const app = express();
+// Environment configuration (define early for trust proxy check)
+const NODE_ENV = process.env.NODE_ENV || 'development';
 const PORT = Number(process.env.PORT) || 3001;
+
+const app = express();
 const { fetchAppsScriptData } = appsScriptProxy;
+
+// Trust proxy for accurate client IP detection
+// In development (localhost), set to 'loopback'
+// In production, set to the proxy(ies) that forward requests
+if (NODE_ENV === 'development') {
+  app.set('trust proxy', 'loopback');
+} else {
+  app.set('trust proxy', 1); // Trust one proxy (reverse proxy in front)
+}
 
 // ============================================================================
 // CONFIGURATION
@@ -64,7 +76,6 @@ const FRONTEND_ORIGINS = (process.env.FRONTEND_ORIGINS || process.env.FRONTEND_O
   .split(',')
   .map(origin => origin.trim())
   .filter(Boolean);
-const NODE_ENV = process.env.NODE_ENV || 'development';
 const AUTH_PHONE = process.env.AUTH_PHONE || '+919876543210';
 const AUTH_PASSWORD_HASH = process.env.AUTH_PASSWORD_HASH;
 const AUTH_CHALLENGE_SECRET = process.env.AUTH_CHALLENGE_SECRET;
@@ -81,13 +92,27 @@ if (!APPS_SCRIPT_URL || !APPS_SCRIPT_TOKEN) {
 
 if (!AUTH_PASSWORD_HASH) {
   console.error('❌ ERROR: Missing AUTH_PASSWORD_HASH in .env');
-  console.error('Run: node setup-auth.js to generate credentials');
+  console.error('Run: npm run auth:setup to generate credentials');
   process.exit(1);
 }
 
 if (!AUTH_CHALLENGE_SECRET) {
   console.error('❌ ERROR: Missing AUTH_CHALLENGE_SECRET in .env');
-  console.error('Run: node setup-auth.js to generate credentials');
+  console.error('Run: npm run auth:setup to generate credentials');
+  process.exit(1);
+}
+
+// Validate password hash format
+if (!AUTH_PASSWORD_HASH.startsWith('scrypt$')) {
+  console.error('❌ ERROR: Invalid AUTH_PASSWORD_HASH format');
+  console.error('Must be in scrypt$N$r$p$salt$hash format');
+  process.exit(1);
+}
+
+// Validate challenge secret format (should be 64 hex chars = 32 bytes)
+if (!/^[a-f0-9]{64}$/i.test(AUTH_CHALLENGE_SECRET)) {
+  console.error('❌ ERROR: Invalid AUTH_CHALLENGE_SECRET format');
+  console.error('Must be 64 hex characters (32 bytes)');
   process.exit(1);
 }
 
@@ -175,6 +200,7 @@ const requireAuth = (req, res, next) => {
   // Exact METHOD + path matching for allowlist
   const allowlist = [
     { method: 'GET', path: '/api/health' },
+    { method: 'HEAD', path: '/api/health' },
     { method: 'POST', path: '/api/auth/login' },
     { method: 'POST', path: '/api/auth/verify' },
     { method: 'GET', path: '/api/auth/me' },
@@ -321,9 +347,10 @@ app.post('/api/auth/login', async (req, res) => {
       return res.status(429).json({ error: 'Too many login attempts from this IP. Try again later.' });
     }
     
-    // Verify credentials (generic 401 for any failure)
-    const phoneValid = constantTimeCompare(normalizedPhone, AUTH_PHONE);
+    // Verify credentials with constant-time comparison
+    // Always run scrypt regardless of phone validity for timing consistency
     const passwordValid = await verifyPassword(password, AUTH_PASSWORD_HASH);
+    const phoneValid = constantTimeCompare(normalizedPhone, AUTH_PHONE);
     
     if (!phoneValid || !passwordValid) {
       // Record failed attempt for rate limiting

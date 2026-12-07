@@ -68,18 +68,55 @@ export function constantTimeCompare(a, b) {
 
 /**
  * Hash a password using scrypt
+ * This is called by auth:setup script, not by the server
  */
-export async function hashPassword(password, salt = 'static-salt') {
-  const hash = await scrypt(password, salt, 64);
-  return hash.toString('base64');
+export async function hashPassword(password, salt = null) {
+  if (!salt) {
+    salt = crypto.randomBytes(16);
+  } else if (typeof salt === 'string') {
+    salt = Buffer.from(salt, 'hex');
+  }
+  
+  const N = 16384; // 2^14
+  const r = 8;
+  const p = 1;
+  
+  const hash = await scrypt(password, salt, 64, { N, r, p });
+  const saltHex = salt.toString('hex');
+  const hashHex = hash.toString('hex');
+  
+  return `scrypt$${N}$${r}$${p}$${saltHex}$${hashHex}`;
 }
 
 /**
- * Verify a password against its hash
+ * Verify a password against its scrypt hash
+ * Hash format: scrypt$N$r$p$salt$hash (all hex-encoded except params)
  */
-export async function verifyPassword(password, hash) {
-  const derived = await hashPassword(password);
-  return constantTimeCompare(derived, hash);
+export async function verifyPassword(password, hashString) {
+  try {
+    // Parse hash string
+    const parts = hashString.split('$');
+    if (parts.length !== 6 || parts[0] !== 'scrypt') {
+      console.error('Invalid hash format');
+      return false;
+    }
+    
+    const N = parseInt(parts[1], 10);
+    const r = parseInt(parts[2], 10);
+    const p = parseInt(parts[3], 10);
+    const salt = Buffer.from(parts[4], 'hex');
+    const storedHash = parts[5];
+    
+    // Derive key using the same params
+    const derived = await scrypt(password, salt, 64, { N, r, p });
+    const derivedHex = derived.toString('hex');
+    
+    // Constant-time compare
+    return constantTimeCompare(derivedHex, storedHash);
+  } catch (err) {
+    console.error('Error verifying password:', err.message);
+    return false;
+  }
 }
 
 /**

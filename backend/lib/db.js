@@ -11,8 +11,8 @@ import { dirname } from 'path';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// Database file in backend directory
-const DB_PATH = path.join(__dirname, '..', 'auth.db');
+// Database file - use AUTH_DB_PATH env var for testing, otherwise default
+const DB_PATH = process.env.AUTH_DB_PATH || path.join(__dirname, '..', 'auth.db');
 
 let db = null;
 
