@@ -1,14 +1,5 @@
 {
   "version": 2,
-  "env": {
-    "APPS_SCRIPT_URL": "@apps_script_url",
-    "APPS_SCRIPT_TOKEN": "@apps_script_token",
-    "AUTH_PHONE": "@auth_phone",
-    "AUTH_PASSWORD_HASH": "@auth_password_hash",
-    "AUTH_CHALLENGE_SECRET": "@auth_challenge_secret",
-    "NODE_ENV": "production",
-    "PORT": "3001"
-  },
   "builds": [
     {
       "src": "server.js",

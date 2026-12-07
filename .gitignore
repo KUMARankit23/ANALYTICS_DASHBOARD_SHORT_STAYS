@@ -40,3 +40,5 @@ SCRAPED_DATA_*.json
 /*.md
 /*.txt
 /*.json
+.vercel
+.env*
