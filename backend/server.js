@@ -119,6 +119,41 @@ app.use((req, res, next) => {
 });
 
 // ============================================================================
+// AUTHENTICATION MIDDLEWARE - DENY BY DEFAULT
+// ============================================================================
+// Allowlist: GET /api/health, POST /api/auth/login, POST /api/auth/verify
+// Everything else returns 401
+// Note: No cookie validation in Step 1 - just enforce allowlist (Step 2 adds session validation)
+
+const requireAuth = (req, res, next) => {
+  // Get originalUrl without query string (e.g., /api/properties from /api/properties?limit=10)
+  const pathWithoutQuery = req.originalUrl.split('?')[0];
+  
+  // Exact METHOD + path matching for allowlist
+  const allowlist = [
+    { method: 'GET', path: '/api/health' },
+    { method: 'POST', path: '/api/auth/login' },
+    { method: 'POST', path: '/api/auth/verify' }
+  ];
+  
+  const isAllowlisted = allowlist.some(rule => 
+    rule.method === req.method && rule.path === pathWithoutQuery
+  );
+  
+  if (isAllowlisted) {
+    return next();
+  }
+  
+  // All other /api routes are denied
+  return res.status(401).json({
+    error: 'Unauthorized',
+    message: 'This endpoint requires authentication.'
+  });
+};
+
+app.use('/api', requireAuth);
+
+// ============================================================================
 // SECURITY: Sanitize error responses (NO credentials exposed)
 // ============================================================================
 
@@ -381,32 +416,6 @@ app.delete('/api/properties/:id', mutationLimit, async (req, res) => {
 // ERROR HANDLING
 // ============================================================================
 
-// Authentication middleware: Deny-by-default on /api (applied AFTER all specific routes)
-// This catches any /api/* routes that weren't handled by explicit route handlers
-app.use((req, res, next) => {
-  // Only apply auth to /api routes
-  if (!req.path.startsWith('/api')) {
-    return next();
-  }
-  
-  // Check allowlist
-  const ALLOWLIST = ['/api/health', '/api/auth/login', '/api/auth/verify'];
-  if (ALLOWLIST.includes(req.path)) {
-    return next();
-  }
-  
-  // All other /api routes require authentication
-  const sessionId = req.cookies?.session_id;
-  if (!sessionId) {
-    return res.status(401).json({
-      error: 'Unauthorized',
-      message: 'Session required. Please sign in.'
-    });
-  }
-  
-  next();
-});
-
 // 404 - Route not found
 app.use((req, res) => {
   res.status(404).json({
@@ -432,32 +441,40 @@ app.use((err, req, res, next) => {
 });
 
 // ============================================================================
-// START SERVER
+// START SERVER (only if not imported for testing)
 // ============================================================================
 
-app.listen(PORT, 'localhost', () => {
-  console.log('\n' + '='.repeat(60));
-  console.log('🚀 Housr Pricing Dashboard Backend Started');
-  console.log('='.repeat(60));
-  console.log(`📍 Server: http://localhost:${PORT}`);
-  console.log(`📋 Health Check: http://localhost:${PORT}/api/health`);
-  console.log(`🌐 Frontend Origins: ${FRONTEND_ORIGINS.join(', ')}`);
-  console.log(`🔧 Environment: ${NODE_ENV}`);
-  console.log('⏱️  Rate Limiting: 100 req/15min (general), 20 req/15min (mutations)');
-  console.log('='.repeat(60));
-  console.log('Available endpoints:');
-  console.log('  GET  /api/health (60 req/min limit)');
-  console.log('  GET  /api/properties');
-  console.log('  GET  /api/pricing');
-  console.log('  GET  /api/trends');
-  console.log('  POST /api/properties (Phase 2C - 20 req/15min limit)');
-  console.log('  PUT  /api/properties/:id (Phase 2C - 20 req/15min limit)');
-  console.log('  DELETE /api/properties/:id (Phase 2C - 20 req/15min limit)');
-  console.log('='.repeat(60) + '\n');
-});
+export { app };
 
-// Graceful shutdown
-process.on('SIGINT', () => {
-  console.log('\n👋 Server shutting down...');
-  process.exit(0);
-});
+// Use pathToFileURL for Windows compatibility
+import { pathToFileURL } from 'url';
+const isDirectRun = import.meta.url === pathToFileURL(process.argv[1]).href;
+
+if (isDirectRun) {
+  app.listen(PORT, 'localhost', () => {
+    console.log('\n' + '='.repeat(60));
+    console.log('🚀 Housr Pricing Dashboard Backend Started');
+    console.log('='.repeat(60));
+    console.log(`📍 Server: http://localhost:${PORT}`);
+    console.log(`📋 Health Check: http://localhost:${PORT}/api/health`);
+    console.log(`🌐 Frontend Origins: ${FRONTEND_ORIGINS.join(', ')}`);
+    console.log(`🔧 Environment: ${NODE_ENV}`);
+    console.log('⏱️  Rate Limiting: 100 req/15min (general), 20 req/15min (mutations)');
+    console.log('='.repeat(60));
+    console.log('Available endpoints:');
+    console.log('  GET  /api/health (60 req/min limit)');
+    console.log('  GET  /api/properties');
+    console.log('  GET  /api/pricing');
+    console.log('  GET  /api/trends');
+    console.log('  POST /api/properties (Phase 2C - 20 req/15min limit)');
+    console.log('  PUT  /api/properties/:id (Phase 2C - 20 req/15min limit)');
+    console.log('  DELETE /api/properties/:id (Phase 2C - 20 req/15min limit)');
+    console.log('='.repeat(60) + '\n');
+  });
+  
+  // Graceful shutdown
+  process.on('SIGINT', () => {
+    console.log('\n👋 Server shutting down...');
+    process.exit(0);
+  });
+}
