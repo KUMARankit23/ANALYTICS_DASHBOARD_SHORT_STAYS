@@ -110,10 +110,10 @@ export const PropertyPricing: React.FC = () => {
   return (
     <div className="space-y-5 p-4 sm:p-6 lg:p-8">
       {request.error && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-semantic-danger/30 bg-semantic-danger-subtle p-4" role="alert">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger-border/30 bg-semantic-danger-subtle p-4" role="alert">
           <div>
             <DataStateBadge state="UNAVAILABLE" />
-            <p className="mt-2 text-sm text-semantic-danger">Pricing observations could not be loaded.</p>
+            <p className="mt-2 text-sm text-danger-fg">Pricing observations could not be loaded.</p>
           </div>
           <button type="button" onClick={() => void request.retry()} className="rounded-md border border-line px-3 py-2 text-sm font-medium text-ink-primary focus-visible:outline">
             Retry
@@ -121,7 +121,7 @@ export const PropertyPricing: React.FC = () => {
         </div>
       )}
 
-      <section className="rounded-lg border border-line bg-surface-panel p-4" aria-label="Pricing filters">
+      <section className="rounded-lg border border-line bg-surface-1 p-4" aria-label="Pricing filters">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold text-ink-primary">Filter observations</h2>
@@ -135,7 +135,7 @@ export const PropertyPricing: React.FC = () => {
               type="button"
               onClick={exportCSV}
               disabled={filteredRows.length === 0}
-              className="inline-flex min-h-9 items-center gap-2 rounded-md border border-line px-3 text-sm font-medium text-ink-primary hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline"
+              className="inline-flex min-h-9 items-center gap-2 rounded-md border border-line px-3 text-sm font-medium text-ink-primary hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline"
             >
               <Download aria-hidden="true" size={16} />
               Export CSV
@@ -153,7 +153,7 @@ export const PropertyPricing: React.FC = () => {
               value={filters.search}
               onChange={event => setFilters(current => ({ ...current, search: event.target.value }))}
               placeholder="Name or city"
-              className="h-10 w-full rounded-md border border-line bg-surface-panel pl-9 pr-3 text-sm text-ink-primary placeholder:text-ink-muted focus-visible:outline"
+              className="h-10 w-full rounded-md border border-line bg-surface-1 pl-9 pr-3 text-sm text-ink-primary placeholder:text-ink-muted focus-visible:outline"
             />
           </label>
           <label className="block">
@@ -162,7 +162,7 @@ export const PropertyPricing: React.FC = () => {
               aria-label="Filter by OTA"
               value={filters.ota}
               onChange={event => setFilters(current => ({ ...current, ota: event.target.value as PricingFilters['ota'] }))}
-              className="h-10 w-full rounded-md border border-line bg-surface-panel px-3 text-sm text-ink-primary focus-visible:outline"
+              className="h-10 w-full rounded-md border border-line bg-surface-1 px-3 text-sm text-ink-primary focus-visible:outline"
             >
               <option value="all">All OTAs</option>
               <option value="housr">Housr</option>
@@ -177,7 +177,7 @@ export const PropertyPricing: React.FC = () => {
               type="date"
               value={filters.checkin}
               onChange={event => setFilters(current => ({ ...current, checkin: event.target.value }))}
-              className="h-10 w-full rounded-md border border-line bg-surface-panel px-3 text-sm text-ink-primary focus-visible:outline"
+              className="h-10 w-full rounded-md border border-line bg-surface-1 px-3 text-sm text-ink-primary focus-visible:outline"
             />
           </label>
           <label className="block">
@@ -186,7 +186,7 @@ export const PropertyPricing: React.FC = () => {
               aria-label="Filter by availability"
               value={filters.availability}
               onChange={event => setFilters(current => ({ ...current, availability: event.target.value as PricingFilters['availability'] }))}
-              className="h-10 w-full rounded-md border border-line bg-surface-panel px-3 text-sm text-ink-primary focus-visible:outline"
+              className="h-10 w-full rounded-md border border-line bg-surface-1 px-3 text-sm text-ink-primary focus-visible:outline"
             >
               <option value="all">All statuses</option>
               <option value="available">Available</option>
@@ -203,7 +203,7 @@ export const PropertyPricing: React.FC = () => {
                 ...current,
                 pageSize: Number(event.target.value) as PricingFilters['pageSize']
               }))}
-              className="h-10 w-full rounded-md border border-line bg-surface-panel px-3 text-sm text-ink-primary focus-visible:outline"
+              className="h-10 w-full rounded-md border border-line bg-surface-1 px-3 text-sm text-ink-primary focus-visible:outline"
             >
               <option value={25}>25</option>
               <option value={50}>50</option>
@@ -214,7 +214,7 @@ export const PropertyPricing: React.FC = () => {
       </section>
 
       {request.loading ? (
-        <div className="rounded-lg border border-line bg-surface-panel p-8 text-sm text-ink-secondary" aria-busy="true">
+        <div className="rounded-lg border border-line bg-surface-1 p-8 text-sm text-ink-secondary" aria-busy="true">
           Loading pricing observations…
         </div>
       ) : (
@@ -225,7 +225,7 @@ export const PropertyPricing: React.FC = () => {
             updatedAt={request.updatedAt}
           />
           {filteredRows.length === 0 && (
-            <p className="rounded-lg border border-line bg-surface-panel p-6 text-center text-sm text-ink-secondary">
+            <p className="rounded-lg border border-line bg-surface-1 p-6 text-center text-sm text-ink-secondary">
               No observations match these filters.
             </p>
           )}
@@ -238,7 +238,7 @@ export const PropertyPricing: React.FC = () => {
                 type="button"
                 onClick={() => setPageState({ filterKey, page: Math.max(1, page - 1) })}
                 disabled={page <= 1}
-                className="rounded-md border border-line px-3 py-2 text-sm text-ink-primary hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline"
+                className="rounded-md border border-line px-3 py-2 text-sm text-ink-primary hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline"
               >
                 Previous
               </button>
@@ -246,7 +246,7 @@ export const PropertyPricing: React.FC = () => {
                 type="button"
                 onClick={() => setPageState({ filterKey, page: Math.min(pageCount, page + 1) })}
                 disabled={page >= pageCount}
-                className="rounded-md border border-line px-3 py-2 text-sm text-ink-primary hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline"
+                className="rounded-md border border-line px-3 py-2 text-sm text-ink-primary hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline"
               >
                 Next
               </button>

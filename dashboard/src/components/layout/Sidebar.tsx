@@ -118,8 +118,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onPageChange }) =
             style={isActive ? { backgroundColor: 'var(--color-brand-subtle)' } : undefined}
             className={`group relative flex h-10 w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium transition-colors duration-150 ${
               isActive
-                ? 'bg-brand-subtle text-brand'
-                : 'text-ink-secondary hover:bg-surface-muted hover:text-ink-primary'
+                ? 'bg-surface-selected text-brand-text'
+                : 'text-ink-secondary hover:bg-surface-hover hover:text-ink-primary'
             } ${!mobile && collapsed ? 'justify-center px-0' : ''}`}
           >
             {isActive && (
@@ -142,15 +142,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onPageChange }) =
         aria-expanded={mobileOpen}
         aria-controls="mobile-primary-navigation"
         onClick={() => setMobileOpen(true)}
-        className="fixed left-4 top-4 z-40 inline-flex h-9 w-9 items-center justify-center rounded-md border border-line bg-surface-panel text-ink-primary shadow-sm focus-visible:outline-offset-2 lg:hidden"
+        className="fixed left-4 top-4 z-40 inline-flex h-9 w-9 items-center justify-center rounded-md border border-line bg-surface-1 text-ink-primary shadow-sm focus-visible:outline-offset-2 lg:hidden"
       >
         <Menu aria-hidden="true" size={18} />
       </button>
 
       <aside
         aria-label="Primary navigation"
-        className={`hidden h-screen shrink-0 border-r border-line bg-surface-panel transition-[width] duration-150 ease-out lg:flex ${
-          collapsed ? 'w-16' : 'w-80'
+        className={`hidden h-screen shrink-0 border-r border-line bg-surface-1 transition-[width] duration-150 ease-out lg:flex ${
+          collapsed ? 'w-sidebar-sm' : 'w-sidebar'
         }`}
       >
         <div className="flex min-w-0 flex-1 flex-col">
@@ -174,7 +174,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onPageChange }) =
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               aria-expanded={!collapsed}
               onClick={() => setCollapsed(value => !value)}
-              className={`flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-sm text-ink-secondary hover:bg-surface-muted hover:text-ink-primary ${
+              className={`flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-sm text-ink-secondary hover:bg-surface-hover hover:text-ink-primary ${
                 collapsed ? 'justify-center px-0' : ''
               }`}
             >
@@ -201,7 +201,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onPageChange }) =
             role="dialog"
             aria-modal="true"
             aria-label="Primary navigation"
-            className="absolute inset-y-0 left-0 z-10 flex w-72 max-w-full flex-col border-r border-line bg-surface-panel shadow-xl"
+            className="absolute inset-y-0 left-0 z-10 flex w-72 max-w-full flex-col border-r border-line bg-surface-1 shadow-xl"
             style={{ backgroundColor: 'var(--color-panel)' }}
           >
             <div className="flex h-16 items-center justify-between border-b border-line px-4">
@@ -218,7 +218,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onPageChange }) =
                 type="button"
                 aria-label="Close navigation"
                 onClick={() => setMobileOpen(false)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-md text-ink-secondary hover:bg-surface-muted"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md text-ink-secondary hover:bg-surface-hover"
               >
                 <X aria-hidden="true" size={18} />
               </button>

@@ -17,10 +17,10 @@ interface KPICardProps {
 }
 
 const colorMap = {
-  blue: 'bg-brand-subtle text-brand',
-  green: 'bg-semantic-success-subtle text-semantic-success',
-  red: 'bg-semantic-danger-subtle text-semantic-danger',
-  yellow: 'bg-semantic-warning-subtle text-semantic-warning'
+  blue: 'bg-surface-selected text-brand-text',
+  green: 'bg-semantic-success-subtle text-success-fg',
+  red: 'bg-semantic-danger-subtle text-danger-fg',
+  yellow: 'bg-semantic-warning-subtle text-warning-fg'
 };
 
 export const KPICard: React.FC<KPICardProps> = ({ 
@@ -41,7 +41,7 @@ export const KPICard: React.FC<KPICardProps> = ({
       onClick={onClick}
       aria-haspopup="dialog"
       aria-label={`${title}: ${value}. Open details`}
-      className="w-full rounded-lg border border-line bg-surface-panel p-5 text-left transition-colors hover:border-brand hover:bg-surface-muted focus-visible:outline"
+      className="w-full rounded-lg border border-line bg-surface-1 p-5 text-left transition-colors hover:border-brand hover:bg-surface-hover focus-visible:outline"
     >
       <div className="flex items-start justify-between">
         <div>
@@ -50,7 +50,7 @@ export const KPICard: React.FC<KPICardProps> = ({
             {value}
           </p>
           {trend && (
-            <p className={`text-xs mt-2 ${trend.isPositive ? 'text-green-600' : 'text-red-600'}`}>
+            <p className={`text-xs mt-2 ${trend.isPositive ? 'text-success-fg' : 'text-danger-fg'}`}>
               {trend.isPositive ? '↑' : '↓'} {Math.abs(trend.value)}% from last period
             </p>
           )}
@@ -70,7 +70,7 @@ export const KPICard: React.FC<KPICardProps> = ({
       <div className="mt-3">
         <DataStateBadge state={dataState} updatedAt={updatedAt} compact />
       </div>
-      <span className="mt-3 block text-xs font-medium text-brand">View details</span>
+      <span className="mt-3 block text-xs font-medium text-brand-text">View details</span>
     </button>
   );
 };

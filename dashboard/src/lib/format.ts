@@ -1,92 +1,32 @@
-const wholeINR = new Intl.NumberFormat('en-IN', {
-  style: 'currency',
-  currency: 'INR',
-  maximumFractionDigits: 0
-});
+// Single source of truth for number/date/currency display.
+// Never hand-format strings; Intl handles lakh/crore grouping for en-IN.
+const LOCALE = 'en-IN';
+const TZ = 'Asia/Kolkata';
 
-const preciseINR = new Intl.NumberFormat('en-IN', {
-  style: 'currency',
-  currency: 'INR',
-  maximumFractionDigits: 20
-});
+export const fmtInt = (n: number) => new Intl.NumberFormat(LOCALE).format(n);                     // 12,34,567
+export const fmtINR = (n: number, frac = 0) =>
+  new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'INR', minimumFractionDigits: frac, maximumFractionDigits: 2 }).format(n);
+export const fmtCompactINR = (n: number) =>
+  new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 1 }).format(n); // ₹1.2L / ₹3.4Cr
+export const fmtPct = (n: number, frac = 1) =>
+  new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: frac }).format(n);       // pass 0.052 for 5.2%
+export const fmtDate = (d: Date | string) =>
+  new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ }).format(new Date(d)); // 4 Dec 2026
+export const fmtDateTime = (d: Date | string) =>
+  new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: TZ, timeZoneName: 'short' }).format(new Date(d));
+export const fmtRelative = (d: Date | string) => {
+  const s = Math.round((new Date(d).getTime() - Date.now()) / 1000);
+  const rtf = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' });
+  for (const [unit, secs] of [['day', 86400], ['hour', 3600], ['minute', 60]] as const)
+    if (Math.abs(s) >= secs) return rtf.format(Math.round(s / secs), unit);
+  return rtf.format(s, 'second');
+};
 
-const wholeNumber = new Intl.NumberFormat('en-IN', {
-  maximumFractionDigits: 0
-});
-
-function isFiniteNumber(value: number | null | undefined): value is number {
-  return value !== null && value !== undefined && Number.isFinite(value);
-}
-
-export function formatINR(value: number | null | undefined): string {
-  if (!isFiniteNumber(value) || value === 0) return 'No data';
-  return wholeINR.format(value);
-}
-
-export function formatINRExact(value: number | null | undefined): string {
-  if (!isFiniteNumber(value) || value === 0) return 'No data';
-  return preciseINR.format(value);
-}
-
-export function formatNumber(value: number | null | undefined): string {
-  if (!isFiniteNumber(value)) return 'No data';
-  return wholeNumber.format(value);
-}
-
-export function formatTimestamp(value: string | number | Date | null | undefined): string {
-  if (value === null || value === undefined || value === '') return 'No data';
-  const date = value instanceof Date ? value : new Date(value);
-  if (!Number.isFinite(date.getTime())) return 'No data';
-
-  const dateText = new Intl.DateTimeFormat('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'Asia/Kolkata'
-  }).format(date);
-  const timeParts = new Intl.DateTimeFormat('en-IN', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-    timeZone: 'Asia/Kolkata'
-  }).formatToParts(date);
-  const hourMinute = timeParts
-    .filter(part => part.type === 'hour' || part.type === 'minute')
-    .map(part => part.value)
-    .join(':');
-  const period = timeParts.find(part => part.type === 'dayPeriod')?.value.toUpperCase();
-
-  return `${dateText}, ${hourMinute} ${period ?? ''}`.trim();
-}
-
-export function formatCaptureDate(value: string | null | undefined): string {
-  if (!value) return 'No data';
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return 'No data';
-  return new Intl.DateTimeFormat('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'Asia/Kolkata'
-  }).format(date);
-}
-
-export function formatCheckinDate(value: string | null | undefined): string {
-  if (!value) return 'No data';
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) return 'No data';
-
-  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
-  if (!Number.isFinite(date.getTime())) return 'No data';
-  return new Intl.DateTimeFormat('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC'
-  }).format(date);
-}
-
-export function formatPercent(value: number | null | undefined): string {
-  if (!isFiniteNumber(value)) return 'No data';
-  return `${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(value)}%`;
-}
+// Backward-compatible aliases
+export const formatINR = fmtINR;
+export const formatINRExact = fmtINR;
+export const formatCaptureDate = fmtDateTime;
+export const formatNumber = fmtInt;
+export const formatPercent = fmtPct;
+export const formatTimestamp = fmtDateTime;
+export const formatCheckinDate = fmtDate;

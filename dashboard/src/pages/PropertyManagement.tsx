@@ -56,7 +56,7 @@ export const PropertyManagement: React.FC = () => {
 
   return (
     <div className="space-y-5 p-4 sm:p-6 lg:p-8">
-      <section className="rounded-lg border border-line bg-surface-panel p-4 sm:p-5" aria-labelledby="property-management-heading">
+      <section className="rounded-lg border border-line bg-surface-1 p-4 sm:p-5" aria-labelledby="property-management-heading">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 id="property-management-heading" className="text-lg font-semibold text-ink-primary">Property portfolio</h2>
@@ -76,15 +76,15 @@ export const PropertyManagement: React.FC = () => {
         </div>
 
         {request.error && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-semantic-danger/30 bg-semantic-danger-subtle p-3" role="alert">
-            <p className="text-sm text-semantic-danger">Properties could not be loaded from the backend.</p>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-danger-border/30 bg-semantic-danger-subtle p-3" role="alert">
+            <p className="text-sm text-danger-fg">Properties could not be loaded from the backend.</p>
             <button type="button" onClick={() => void request.retry()} className="rounded-md border border-line px-3 py-2 text-sm text-ink-primary focus-visible:outline">
               Retry
             </button>
           </div>
         )}
         {operationError && (
-          <p className="mt-4 rounded-md border border-semantic-danger/30 bg-semantic-danger-subtle p-3 text-sm text-semantic-danger" role="alert">
+          <p className="mt-4 rounded-md border border-danger-border/30 bg-semantic-danger-subtle p-3 text-sm text-danger-fg" role="alert">
             {operationError}
           </p>
         )}
@@ -97,7 +97,7 @@ export const PropertyManagement: React.FC = () => {
                 required
                 value={formData.name}
                 onChange={event => setFormData(current => ({ ...current, name: event.target.value }))}
-                className="h-10 w-full rounded-md border border-line bg-surface-panel px-3 text-sm text-ink-primary focus-visible:outline"
+                className="h-10 w-full rounded-md border border-line bg-surface-1 px-3 text-sm text-ink-primary focus-visible:outline"
               />
             </label>
             <label className="block">
@@ -106,7 +106,7 @@ export const PropertyManagement: React.FC = () => {
                 required
                 value={formData.city}
                 onChange={event => setFormData(current => ({ ...current, city: event.target.value }))}
-                className="h-10 w-full rounded-md border border-line bg-surface-panel px-3 text-sm text-ink-primary focus-visible:outline"
+                className="h-10 w-full rounded-md border border-line bg-surface-1 px-3 text-sm text-ink-primary focus-visible:outline"
               />
             </label>
             <div className="flex gap-2">
@@ -118,7 +118,7 @@ export const PropertyManagement: React.FC = () => {
               >
                 {submitting ? 'Saving…' : 'Create property'}
               </button>
-              <button type="button" onClick={() => setShowAddForm(false)} className="min-h-10 rounded-md border border-line px-3 text-sm text-ink-primary hover:bg-surface-panel focus-visible:outline">
+              <button type="button" onClick={() => setShowAddForm(false)} className="min-h-10 rounded-md border border-line px-3 text-sm text-ink-primary hover:bg-surface-1 focus-visible:outline">
                 Cancel
               </button>
             </div>
@@ -132,19 +132,19 @@ export const PropertyManagement: React.FC = () => {
             value={search}
             onChange={event => setSearch(event.target.value)}
             placeholder="Name or city"
-            className="h-10 w-full rounded-md border border-line bg-surface-panel px-3 text-sm text-ink-primary placeholder:text-ink-muted focus-visible:outline"
+            className="h-10 w-full rounded-md border border-line bg-surface-1 px-3 text-sm text-ink-primary placeholder:text-ink-muted focus-visible:outline"
           />
         </label>
       </section>
 
       {request.loading ? (
-        <div className="rounded-lg border border-line bg-surface-panel p-8 text-sm text-ink-secondary" aria-busy="true">Loading properties…</div>
+        <div className="rounded-lg border border-line bg-surface-1 p-8 text-sm text-ink-secondary" aria-busy="true">Loading properties…</div>
       ) : properties.length === 0 ? (
-        <div className="rounded-lg border border-line bg-surface-panel p-8 text-center text-sm text-ink-secondary">
+        <div className="rounded-lg border border-line bg-surface-1 p-8 text-center text-sm text-ink-secondary">
           {request.data.length === 0 ? 'No property data is available.' : 'No properties match this search.'}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-lg border border-line bg-surface-panel">
+        <div className="overflow-hidden rounded-lg border border-line bg-surface-1">
           <div className="overflow-x-auto focus-visible:outline" tabIndex={0} aria-label="Property portfolio table">
             <table className="w-full min-w-[760px] text-sm">
               <thead className="sticky top-0 bg-surface-muted text-left text-ink-secondary">
@@ -158,7 +158,7 @@ export const PropertyManagement: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-line">
                 {properties.map(property => (
-                  <tr key={property.id} className="hover:bg-surface-muted">
+                  <tr key={property.id} className="hover:bg-surface-hover">
                     <td className="px-4 py-3">
                       <span className="block font-medium text-ink-primary">{property.name || 'No data'}</span>
                       <span className="font-mono text-xs text-ink-muted">{property.id || 'No data'}</span>
@@ -171,7 +171,7 @@ export const PropertyManagement: React.FC = () => {
                         ['Goibibo', property.goibiboUrl]
                       ].map(([label, url]) => (
                         url
-                          ? <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="mr-3 text-brand underline-offset-2 hover:underline focus-visible:outline">{label}</a>
+                          ? <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="mr-3 text-brand-text underline-offset-2 hover:underline focus-visible:outline">{label}</a>
                           : <span key={label} className="mr-3 text-ink-muted">{label}: No data</span>
                       ))}
                     </td>
@@ -186,7 +186,7 @@ export const PropertyManagement: React.FC = () => {
                           type="button"
                           onClick={() => void handleDelete(property.id, property.name)}
                           aria-label={`Deactivate ${property.name}`}
-                          className="inline-flex min-h-9 items-center gap-2 rounded-md border border-line px-3 text-sm text-semantic-danger hover:bg-semantic-danger-subtle focus-visible:outline"
+                          className="inline-flex min-h-9 items-center gap-2 rounded-md border border-line px-3 text-sm text-danger-fg hover:bg-semantic-danger-subtle focus-visible:outline"
                         >
                           <Trash2 aria-hidden="true" size={15} /> Deactivate
                         </button>

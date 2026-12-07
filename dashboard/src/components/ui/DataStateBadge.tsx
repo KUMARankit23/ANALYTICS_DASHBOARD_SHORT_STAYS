@@ -9,10 +9,10 @@ const labels: Record<DataState, string> = {
 };
 
 const colorClasses: Record<DataState, string> = {
-  LIVE: 'border-semantic-success/30 bg-semantic-success-subtle text-semantic-success',
-  DEMO: 'border-semantic-warning/30 bg-semantic-warning-subtle text-semantic-warning',
-  INCOMPLETE: 'border-semantic-warning/30 bg-semantic-warning-subtle text-semantic-warning',
-  UNAVAILABLE: 'border-semantic-danger/30 bg-semantic-danger-subtle text-semantic-danger'
+  LIVE: 'border-success-border/30 bg-semantic-success-subtle text-success-fg',
+  DEMO: 'border-warning-border/30 bg-semantic-warning-subtle text-warning-fg',
+  INCOMPLETE: 'border-warning-border/30 bg-semantic-warning-subtle text-warning-fg',
+  UNAVAILABLE: 'border-danger-border/30 bg-semantic-danger-subtle text-danger-fg'
 };
 
 interface DataStateBadgeProps {

@@ -33,7 +33,7 @@ export const Header: React.FC<HeaderProps> = ({ title, onRefresh }) => {
   const section = sections[title] || 'Workspace';
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-surface-panel">
+    <header className="sticky top-0 z-30 border-b border-line bg-surface-1">
       <div className="flex min-h-16 items-center justify-between gap-4 px-4 pl-16 pr-4 sm:px-6 sm:pl-16 lg:px-8 lg:pl-8">
         <div className="min-w-0 flex-1">
           <nav aria-label="Breadcrumb" className="mb-1 min-w-0">
@@ -64,7 +64,7 @@ export const Header: React.FC<HeaderProps> = ({ title, onRefresh }) => {
             onClick={toggleTheme}
             aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
             title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface-panel text-ink-secondary hover:bg-surface-muted hover:text-ink-primary"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface-1 text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
           >
             {theme === 'dark'
               ? <Sun aria-hidden="true" size={17} />
@@ -75,7 +75,7 @@ export const Header: React.FC<HeaderProps> = ({ title, onRefresh }) => {
               type="button"
               aria-label="Refresh dashboard"
               onClick={onRefresh}
-              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-md border border-line bg-surface-panel px-3 text-sm font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink-primary"
+              className="inline-flex h-9 shrink-0 items-center gap-2 rounded-md border border-line bg-surface-1 px-3 text-sm font-medium text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
             >
               <RefreshCw aria-hidden="true" size={16} />
               <span className="hidden sm:inline">Refresh</span>

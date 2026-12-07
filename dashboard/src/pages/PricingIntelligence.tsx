@@ -44,9 +44,9 @@ function remarkText(remark: PricingSourceRemark): string {
 }
 
 function statusClass(status: PricingRuleStatus): string {
-  if (status === 'Website too high') return 'bg-semantic-warning-subtle text-semantic-warning';
-  if (status === 'Target met') return 'bg-semantic-success-subtle text-semantic-success';
-  if (status === 'No competitor rate') return 'bg-semantic-info-subtle text-semantic-info';
+  if (status === 'Website too high') return 'bg-semantic-warning-subtle text-warning-fg';
+  if (status === 'Target met') return 'bg-semantic-success-subtle text-success-fg';
+  if (status === 'No competitor rate') return 'bg-semantic-info-subtle text-info-fg';
   return 'bg-surface-muted text-ink-secondary';
 }
 
@@ -83,7 +83,7 @@ export const PricingIntelligence: React.FC = () => {
     return (
       <div className="space-y-4 p-4 sm:p-6 lg:p-8" aria-busy="true">
         <DataStateBadge state="UNAVAILABLE" />
-        <p className="rounded-lg border border-line bg-surface-panel p-6 text-sm text-ink-secondary">
+        <p className="rounded-lg border border-line bg-surface-1 p-6 text-sm text-ink-secondary">
           Loading pricing observations…
         </p>
       </div>
@@ -93,8 +93,8 @@ export const PricingIntelligence: React.FC = () => {
   return (
     <div className="space-y-5 p-4 sm:p-6 lg:p-8">
       {request.error && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-semantic-danger/30 bg-semantic-danger-subtle p-4" role="alert">
-          <div className="flex items-center gap-2 text-sm text-semantic-danger">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger-border/30 bg-semantic-danger-subtle p-4" role="alert">
+          <div className="flex items-center gap-2 text-sm text-danger-fg">
             <AlertCircle aria-hidden="true" size={18} />
             <span>Pricing observations could not be loaded.</span>
           </div>
@@ -108,7 +108,7 @@ export const PricingIntelligence: React.FC = () => {
         </div>
       )}
 
-      <section className="rounded-lg border border-line bg-surface-panel p-4 sm:p-5" aria-labelledby="pricing-intelligence-heading">
+      <section className="rounded-lg border border-line bg-surface-1 p-4 sm:p-5" aria-labelledby="pricing-intelligence-heading">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 id="pricing-intelligence-heading" className="text-lg font-semibold text-ink-primary">
@@ -131,7 +131,7 @@ export const PricingIntelligence: React.FC = () => {
         </p>
       </section>
 
-      <section className="overflow-hidden rounded-lg border border-line bg-surface-panel" aria-label="Pricing intelligence comparison table">
+      <section className="overflow-hidden rounded-lg border border-line bg-surface-1" aria-label="Pricing intelligence comparison table">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
           <div>
             <h3 className="text-sm font-semibold text-ink-primary">Capture-level comparison</h3>
@@ -146,7 +146,7 @@ export const PricingIntelligence: React.FC = () => {
               onClick={() => scrollTable(-1)}
               aria-label="Scroll table left"
               aria-controls="pricing-intelligence-table-scroll"
-              className="inline-flex items-center gap-1 rounded-md border border-line bg-surface-panel px-2.5 py-1.5 text-xs font-medium text-ink-primary hover:bg-surface-muted focus-visible:outline"
+              className="inline-flex items-center gap-1 rounded-md border border-line bg-surface-1 px-2.5 py-1.5 text-xs font-medium text-ink-primary hover:bg-surface-hover focus-visible:outline"
             >
               <ChevronLeft aria-hidden="true" size={15} />
               Scroll left
@@ -156,7 +156,7 @@ export const PricingIntelligence: React.FC = () => {
               onClick={() => scrollTable(1)}
               aria-label="Scroll table right"
               aria-controls="pricing-intelligence-table-scroll"
-              className="inline-flex items-center gap-1 rounded-md border border-line bg-surface-panel px-2.5 py-1.5 text-xs font-medium text-ink-primary hover:bg-surface-muted focus-visible:outline"
+              className="inline-flex items-center gap-1 rounded-md border border-line bg-surface-1 px-2.5 py-1.5 text-xs font-medium text-ink-primary hover:bg-surface-hover focus-visible:outline"
             >
               Scroll right
               <ChevronRight aria-hidden="true" size={15} />
@@ -239,7 +239,7 @@ export const PricingIntelligence: React.FC = () => {
                   const mmt = row.records.makemytrip;
                   const goibibo = row.records.goibibo;
                   return (
-                    <tr key={`${row.property}|${row.city}|${row.checkin}`} className="align-top text-ink-primary hover:bg-surface-muted">
+                    <tr key={`${row.property}|${row.city}|${row.checkin}`} className="align-top text-ink-primary hover:bg-surface-hover">
                       <td className="whitespace-nowrap border-b border-line px-3 py-2 tabular-nums" title={captureTitle(row.checkin, row.capturedAt)}>
                         {formatCaptureDate(row.capturedAt)}
                       </td>
@@ -249,19 +249,19 @@ export const PricingIntelligence: React.FC = () => {
                       <td className="whitespace-nowrap border-b border-line px-3 py-2 text-right tabular-nums">{formatINR(housr?.listed)}</td>
                       <td className="whitespace-nowrap border-b border-line px-3 py-2 text-right tabular-nums">{formatINR(housr?.afterDiscount)}</td>
                       <td className="whitespace-nowrap border-b border-line px-3 py-2 text-right tabular-nums">{formatINR(housr?.taxes)}</td>
-                      <td className={`whitespace-nowrap border-b border-line px-3 py-2 text-right font-medium tabular-nums ${availabilityOf(housr) === 'sold_out' ? 'text-semantic-danger' : ''}`}>{finalPriceText(housr)}</td>
+                      <td className={`whitespace-nowrap border-b border-line px-3 py-2 text-right font-medium tabular-nums ${availabilityOf(housr) === 'sold_out' ? 'text-danger-fg' : ''}`}>{finalPriceText(housr)}</td>
 
                       <td className="whitespace-nowrap border-b border-line px-3 py-2 text-right tabular-nums">{formatINR(mmt?.listed)}</td>
                       <td className="whitespace-nowrap border-b border-line px-3 py-2 text-right tabular-nums">{formatINR(mmt?.afterDiscount)}</td>
                       <td className="whitespace-nowrap border-b border-line px-3 py-2 text-right tabular-nums">{formatINR(mmt?.couponAmount)}</td>
                       <td className="whitespace-nowrap border-b border-line px-3 py-2 text-right tabular-nums">{formatINR(mmt?.taxes)}</td>
-                      <td className={`whitespace-nowrap border-b border-line px-3 py-2 text-right font-medium tabular-nums ${availabilityOf(mmt) === 'sold_out' ? 'text-semantic-danger' : ''}`}>{finalPriceText(mmt)}</td>
+                      <td className={`whitespace-nowrap border-b border-line px-3 py-2 text-right font-medium tabular-nums ${availabilityOf(mmt) === 'sold_out' ? 'text-danger-fg' : ''}`}>{finalPriceText(mmt)}</td>
 
                       <td className="whitespace-nowrap border-b border-line px-3 py-2 text-right tabular-nums">{formatINR(goibibo?.listed)}</td>
                       <td className="whitespace-nowrap border-b border-line px-3 py-2 text-right tabular-nums">{formatINR(goibibo?.afterDiscount)}</td>
                       <td className="whitespace-nowrap border-b border-line px-3 py-2 text-right tabular-nums">{formatINR(goibibo?.couponAmount)}</td>
                       <td className="whitespace-nowrap border-b border-line px-3 py-2 text-right tabular-nums">{formatINR(goibibo?.taxes)}</td>
-                      <td className={`whitespace-nowrap border-b border-line px-3 py-2 text-right font-medium tabular-nums ${availabilityOf(goibibo) === 'sold_out' ? 'text-semantic-danger' : ''}`}>{finalPriceText(goibibo)}</td>
+                      <td className={`whitespace-nowrap border-b border-line px-3 py-2 text-right font-medium tabular-nums ${availabilityOf(goibibo) === 'sold_out' ? 'text-danger-fg' : ''}`}>{finalPriceText(goibibo)}</td>
 
                       <td className="whitespace-nowrap border-b border-line px-3 py-2 text-right tabular-nums">
                         {row.lowestCompetitor

@@ -68,7 +68,7 @@ export function PricingTable({
   );
 
   return (
-    <section className="overflow-hidden rounded-lg border border-line bg-surface-panel" aria-label="Pricing comparison">
+    <section className="overflow-hidden rounded-lg border border-line bg-surface-1" aria-label="Pricing comparison">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
         <h2 className="text-sm font-semibold text-ink-primary">Pricing observations</h2>
         <DataStateBadge state={dataState} updatedAt={updatedAt} compact />
@@ -76,7 +76,7 @@ export function PricingTable({
       <div className="max-w-full overflow-x-auto focus-visible:outline" tabIndex={0} aria-label="Pricing observations table">
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">Latest observed OTA prices by property and check-in date</caption>
-          <thead className="sticky top-0 z-10 border-b border-line bg-surface-muted">
+          <thead className="sticky top-0 z-10 border-b border-line bg-surface-header">
             <tr>
               <th scope="col" className="whitespace-nowrap px-4 py-3 text-left text-[13px]">{sortButton('property', 'Property')}</th>
               <th scope="col" className="whitespace-nowrap px-4 py-3 text-left text-[13px]">{sortButton('city', 'City')}</th>
@@ -91,7 +91,7 @@ export function PricingTable({
           </thead>
           <tbody className="divide-y divide-line">
             {sortedRows.map((row, index) => (
-              <tr key={`${row.property}|${row.city}|${row.checkin}|${index}`} className="hover:bg-surface-muted">
+              <tr key={`${row.property}|${row.city}|${row.checkin}|${index}`} className="hover:bg-surface-hover">
                 <th scope="row" className="whitespace-nowrap px-4 py-3 text-left font-medium text-ink-primary">
                   {onPropertyClick ? (
                     <button
@@ -116,10 +116,10 @@ export function PricingTable({
                 <td className="whitespace-nowrap px-4 py-3">
                   <span className={`inline-flex rounded-full px-2 py-1 text-xs font-medium ${
                     row.housrAvailability === 'available'
-                      ? 'bg-semantic-success-subtle text-semantic-success'
+                      ? 'bg-semantic-success-subtle text-success-fg'
                       : row.housrAvailability === 'sold_out'
-                        ? 'bg-semantic-danger-subtle text-semantic-danger'
-                        : 'bg-surface-muted text-ink-secondary'
+                        ? 'bg-semantic-danger-subtle text-danger-fg'
+                        : 'bg-surface-hover text-ink-secondary'
                   }`}>
                     {row.housrAvailability === 'available'
                       ? 'Available'

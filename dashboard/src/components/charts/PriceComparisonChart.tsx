@@ -28,7 +28,7 @@ export const PriceComparisonChart: React.FC<PriceComparisonChartProps> = ({
 }) => {
   return (
     <section
-      className="rounded-lg border border-line bg-surface-panel p-5"
+      className="rounded-lg border border-line bg-surface-1 p-5"
       aria-labelledby="ota-comparison-heading"
     >
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
@@ -40,7 +40,7 @@ export const PriceComparisonChart: React.FC<PriceComparisonChartProps> = ({
               type="button"
               onClick={onOpenDetails}
               aria-haspopup="dialog"
-              className="rounded-md px-2 py-1 text-xs font-medium text-brand hover:bg-brand-subtle focus-visible:outline"
+              className="rounded-md px-2 py-1 text-xs font-medium text-brand-text hover:bg-surface-selected focus-visible:outline"
             >
               View data
             </button>

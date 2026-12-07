@@ -8,7 +8,7 @@ export const Settings: React.FC = () => {
 
   return (
     <div className="space-y-5 p-4 sm:p-6 lg:p-8">
-      <section className="rounded-lg border border-line bg-surface-panel p-5" aria-labelledby="settings-heading">
+      <section className="rounded-lg border border-line bg-surface-1 p-5" aria-labelledby="settings-heading">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 id="settings-heading" className="text-lg font-semibold text-ink-primary">Configuration status</h2>
@@ -17,8 +17,8 @@ export const Settings: React.FC = () => {
           <DataStateBadge state={properties.dataState} updatedAt={properties.updatedAt} />
         </div>
         {properties.error ? (
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-semantic-danger/30 bg-semantic-danger-subtle p-4" role="alert">
-            <p className="flex items-center gap-2 text-sm text-semantic-danger">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-danger-border/30 bg-semantic-danger-subtle p-4" role="alert">
+            <p className="flex items-center gap-2 text-sm text-danger-fg">
               <AlertCircle aria-hidden="true" size={18} />
               Property configuration could not be loaded.
             </p>

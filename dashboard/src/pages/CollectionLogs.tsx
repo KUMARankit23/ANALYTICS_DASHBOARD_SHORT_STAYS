@@ -56,8 +56,8 @@ export const CollectionLogs: React.FC = () => {
   return (
     <div className="space-y-5 p-4 sm:p-6 lg:p-8">
       {request.error && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-semantic-danger/30 bg-semantic-danger-subtle p-4" role="alert">
-          <div className="flex items-start gap-2 text-sm text-semantic-danger">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger-border/30 bg-semantic-danger-subtle p-4" role="alert">
+          <div className="flex items-start gap-2 text-sm text-danger-fg">
             <AlertCircle aria-hidden="true" size={18} />
             <span>Collection records could not be loaded.</span>
           </div>
@@ -67,7 +67,7 @@ export const CollectionLogs: React.FC = () => {
         </div>
       )}
 
-      <section className="rounded-lg border border-line bg-surface-panel p-4" aria-label="Collection log filters">
+      <section className="rounded-lg border border-line bg-surface-1 p-4" aria-label="Collection log filters">
         <div className="mb-4 flex flex-col gap-3">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex-1 min-w-0">
@@ -87,7 +87,7 @@ export const CollectionLogs: React.FC = () => {
               aria-label="Filter by OTA channel"
               value={filterSite}
               onChange={event => setFilterSite(event.target.value as SiteFilter)}
-              className="h-10 w-full rounded-md border border-line bg-surface-panel px-3 text-sm text-ink-primary focus-visible:outline"
+              className="h-10 w-full rounded-md border border-line-control bg-surface-1 px-3 text-sm text-ink-primary focus-visible:outline"
             >
               <option value="all">All channels</option>
               <option value="housr">Housr</option>
@@ -102,7 +102,7 @@ export const CollectionLogs: React.FC = () => {
               aria-label="Filter by record status"
               value={filterStatus}
               onChange={event => setFilterStatus(event.target.value as StatusFilter)}
-              className="h-10 w-full rounded-md border border-line bg-surface-panel px-3 text-sm text-ink-primary focus-visible:outline"
+              className="h-10 w-full rounded-md border border-line-control bg-surface-1 px-3 text-sm text-ink-primary focus-visible:outline"
             >
               <option value="all">All records</option>
               <option value="valid">Valid</option>
@@ -120,7 +120,7 @@ export const CollectionLogs: React.FC = () => {
               aria-label="Filter from date"
               value={filterDateFrom}
               onChange={event => setFilterDateFrom(event.target.value)}
-              className="h-10 w-full rounded-md border border-line bg-surface-panel px-3 text-sm text-ink-primary focus-visible:outline"
+              className="h-10 w-full rounded-md border border-line-control bg-surface-1 px-3 text-sm text-ink-primary focus-visible:outline"
             />
           </label>
 
@@ -134,7 +134,7 @@ export const CollectionLogs: React.FC = () => {
               aria-label="Filter to date"
               value={filterDateTo}
               onChange={event => setFilterDateTo(event.target.value)}
-              className="h-10 w-full rounded-md border border-line bg-surface-panel px-3 text-sm text-ink-primary focus-visible:outline"
+              className="h-10 w-full rounded-md border border-line-control bg-surface-1 px-3 text-sm text-ink-primary focus-visible:outline"
             />
           </label>
         </div>
@@ -148,7 +148,7 @@ export const CollectionLogs: React.FC = () => {
             { label: 'Warnings / unknown', value: warningCount },
             { label: 'Sold-out observations', value: soldOutCount }
           ].map(item => (
-            <article key={item.label} className="rounded-lg border border-line bg-surface-panel p-4">
+            <article key={item.label} className="rounded-lg border border-line bg-surface-1 p-4">
               <DataStateBadge state={request.dataState} updatedAt={request.updatedAt} compact />
               <p className="mt-3 text-[13px] text-ink-secondary">{item.label}</p>
               <p className="mt-1 text-xl font-semibold tabular-nums text-ink-primary">{formatNumber(item.value)}</p>
@@ -162,7 +162,7 @@ export const CollectionLogs: React.FC = () => {
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-lg border border-line bg-surface-panel" aria-label="Collection log table">
+      <section className="overflow-hidden rounded-lg border border-line bg-surface-1" aria-label="Collection log table">
         <div className="flex flex-col gap-2 border-b border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="flex-1 min-w-0 text-sm font-semibold text-ink-primary">Captured observations</h2>
           <div className="flex-shrink-0">
@@ -180,7 +180,7 @@ export const CollectionLogs: React.FC = () => {
           <div className="max-w-full overflow-x-auto focus-visible:outline" tabIndex={0} aria-label="Captured observations table">
             <table className="w-full border-collapse text-sm">
               <caption className="sr-only">Pricing records returned by the collection endpoint</caption>
-              <thead className="sticky top-0 z-10 border-b border-line bg-surface-muted">
+              <thead className="sticky top-0 z-10 border-b border-line bg-surface-header">
                 <tr>
                   {['Captured', 'Property', 'City', 'OTA', 'Final price', 'Availability', 'Data checks'].map(label => (
                     <th key={label} scope="col" className="whitespace-nowrap px-4 py-3 text-left text-[13px] font-semibold text-ink-secondary">{label}</th>
@@ -200,8 +200,8 @@ export const CollectionLogs: React.FC = () => {
                       <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-ink-primary">{formatINR(record.final)}</td>
                       <td className="whitespace-nowrap px-4 py-3">
                         <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium ${
-                          availability === 'available' ? 'bg-semantic-success-subtle text-semantic-success'
-                            : availability === 'sold_out' ? 'bg-semantic-danger-subtle text-semantic-danger'
+                          availability === 'available' ? 'bg-semantic-success-subtle text-success-fg'
+                            : availability === 'sold_out' ? 'bg-semantic-danger-subtle text-danger-fg'
                               : 'bg-surface-muted text-ink-secondary'
                         }`}>
                           {availability === 'available' ? <CheckCircle aria-hidden="true" size={13} /> : <AlertCircle aria-hidden="true" size={13} />}

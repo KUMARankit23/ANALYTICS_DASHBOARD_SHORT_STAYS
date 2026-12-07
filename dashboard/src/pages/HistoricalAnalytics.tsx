@@ -57,8 +57,8 @@ export const HistoricalAnalytics: React.FC = () => {
   return (
     <div className="space-y-5 p-4 sm:p-6 lg:p-8">
       {request.error && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-semantic-danger/30 bg-semantic-danger-subtle p-4" role="alert">
-          <div className="flex items-start gap-2 text-sm text-semantic-danger">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger-border/30 bg-semantic-danger-subtle p-4" role="alert">
+          <div className="flex items-start gap-2 text-sm text-danger-fg">
             <AlertCircle aria-hidden="true" size={18} />
             <span>Historical pricing data could not be loaded.</span>
           </div>
@@ -68,14 +68,14 @@ export const HistoricalAnalytics: React.FC = () => {
         </div>
       )}
 
-      <section className="flex flex-wrap items-end justify-between gap-3 rounded-lg border border-line bg-surface-panel p-4">
+      <section className="flex flex-wrap items-end justify-between gap-3 rounded-lg border border-line bg-surface-1 p-4">
         <label className="block min-w-0 flex-1 sm:max-w-md">
           <span className="mb-1 block text-[13px] font-medium text-ink-secondary">Property</span>
           <select
             aria-label="Select property for historical analytics"
             value={selectedKey}
             onChange={event => setSelectedProperty(event.target.value)}
-            className="h-10 w-full rounded-md border border-line bg-surface-panel px-3 text-sm text-ink-primary focus-visible:outline"
+            className="h-10 w-full rounded-md border border-line bg-surface-1 px-3 text-sm text-ink-primary focus-visible:outline"
             disabled={properties.length === 0}
           >
             {properties.length === 0 && <option value="">No data</option>}
@@ -88,7 +88,7 @@ export const HistoricalAnalytics: React.FC = () => {
       </section>
 
       {request.loading ? (
-        <div className="rounded-lg border border-line bg-surface-panel p-8 text-sm text-ink-secondary" aria-busy="true">
+        <div className="rounded-lg border border-line bg-surface-1 p-8 text-sm text-ink-secondary" aria-busy="true">
           Loading historical pricing data…
         </div>
       ) : (
@@ -101,7 +101,7 @@ export const HistoricalAnalytics: React.FC = () => {
             updatedAt={request.updatedAt}
           />
 
-          <section className="rounded-lg border border-line bg-surface-panel" aria-labelledby="availability-history-heading">
+          <section className="rounded-lg border border-line bg-surface-1" aria-labelledby="availability-history-heading">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
               <h2 id="availability-history-heading" className="text-sm font-semibold text-ink-primary">Latest availability observations</h2>
               <DataStateBadge state={request.dataState} updatedAt={request.updatedAt} compact />
@@ -120,8 +120,8 @@ export const HistoricalAnalytics: React.FC = () => {
                       </div>
                       <div className="text-right">
                         <p className={`text-sm font-semibold ${
-                          status === 'available' ? 'text-semantic-success'
-                            : status === 'sold_out' ? 'text-semantic-danger' : 'text-ink-secondary'
+                          status === 'available' ? 'text-success-fg'
+                            : status === 'sold_out' ? 'text-danger-fg' : 'text-ink-secondary'
                         }`}>
                           {status === 'available' ? 'Available' : status === 'sold_out' ? 'Sold out' : 'Unknown'}
                         </p>

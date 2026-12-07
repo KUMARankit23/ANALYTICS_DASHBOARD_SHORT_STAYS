@@ -58,7 +58,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
 
   return (
     <section
-      className="rounded-lg border border-line bg-surface-panel p-5"
+      className="rounded-lg border border-line bg-surface-1 p-5"
       aria-labelledby="trend-chart-heading"
     >
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
