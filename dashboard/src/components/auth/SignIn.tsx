@@ -12,6 +12,7 @@
  * - Accessibility: aria-live errors, autocomplete hints
  * - Smooth transitions between screens
  * - Progress indication for multi-step auth
+ * - Debug OTP display (for development & testing)
  */
 
 import { useState, useRef, useEffect } from 'react';
@@ -24,6 +25,114 @@ interface SignInProps {
 }
 
 type Screen = 'credentials' | 'code';
+
+/**
+ * OTP Debug Display - Shows the OTP code for testing
+ * Remove this in production
+ */
+const OtpDebugDisplay = () => {
+  const [otp, setOtp] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const fetchOtp = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const response = await fetch(import.meta.env.VITE_API_URL 
+        ? `${import.meta.env.VITE_API_URL}/api/auth/otp`
+        : '/api/auth/otp'
+      );
+      
+      if (!response.ok) {
+        throw new Error('Could not fetch OTP');
+      }
+      
+      const data = await response.json();
+      setOtp(data.code);
+    } catch (err) {
+      setError('Could not load OTP. Try again.');
+      console.error('OTP fetch error:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (otp) {
+    return (
+      <div
+        style={{
+          padding: '12px',
+          borderRadius: 'var(--radius-md)',
+          backgroundColor: 'var(--bg-info)',
+          border: `1px solid var(--info-border)`,
+          textAlign: 'center'
+        }}
+      >
+        <p 
+          style={{
+            fontSize: 'var(--text-xs)',
+            color: 'var(--text-secondary)',
+            margin: '0 0 6px 0'
+          }}
+        >
+          Your OTP Code (Testing):
+        </p>
+        <p 
+          style={{
+            fontSize: 'var(--text-2xl)',
+            fontWeight: 'var(--weight-bold)',
+            color: 'var(--action-bg)',
+            margin: 0,
+            fontFamily: 'monospace',
+            letterSpacing: '4px'
+          }}
+        >
+          {otp}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={fetchOtp}
+      disabled={loading}
+      style={{
+        width: '100%',
+        padding: '8px 12px',
+        fontSize: 'var(--text-xs)',
+        fontWeight: 'var(--weight-medium)',
+        borderRadius: 'var(--radius-md)',
+        border: `1px dashed var(--border-default)`,
+        backgroundColor: 'transparent',
+        color: 'var(--text-secondary)',
+        cursor: loading ? 'not-allowed' : 'pointer',
+        opacity: loading ? 0.5 : 0.7,
+        transition: 'all 0.2s var(--ease-out)'
+      }}
+      onMouseEnter={(e) => {
+        if (!loading) {
+          e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+          e.currentTarget.style.borderColor = 'var(--border-active)';
+          e.currentTarget.style.color = 'var(--text-primary)';
+          e.currentTarget.style.opacity = '1';
+        }
+      }}
+      onMouseLeave={(e) => {
+        if (!loading) {
+          e.currentTarget.style.backgroundColor = 'transparent';
+          e.currentTarget.style.borderColor = 'var(--border-default)';
+          e.currentTarget.style.color = 'var(--text-secondary)';
+          e.currentTarget.style.opacity = '0.7';
+        }
+      }}
+    >
+      {error ? `${error}` : loading ? 'Loading...' : '👁️ Show Test OTP'}
+    </button>
+  );
+};
 
 export const SignIn = ({ onSuccess }: SignInProps) => {
   const [screen, setScreen] = useState<Screen>('credentials');
@@ -397,6 +506,9 @@ export const SignIn = ({ onSuccess }: SignInProps) => {
               >
                 Enter the 6-digit code sent to your phone
               </p>
+
+              {/* Debug OTP Display Button */}
+              <OtpDebugDisplay />
 
               <div>
                 <label 

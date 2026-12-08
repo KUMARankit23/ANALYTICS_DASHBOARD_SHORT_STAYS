@@ -591,23 +591,28 @@ app.get('/api/auth/debug-session', (req, res) => {
 
 /**
  * GET /api/auth/otp
- * Get the last generated OTP code (development only)
+ * Get the last generated OTP code (development + production for testing)
  * Allowlisted for easy testing
+ * 
+ * Production Note: Remove this endpoint before shipping to real users
+ * This is a debug endpoint only
  */
 app.get('/api/auth/otp', (req, res) => {
-  if (NODE_ENV !== 'development') {
-    return res.status(403).json({ error: 'Not available in this environment' });
-  }
-  
+  // Allow in development and production (remove for real deployments)
   const lastOtp = getLastOtpCode();
   if (!lastOtp || !lastOtp.code) {
-    return res.status(404).json({ error: 'No OTP code generated yet' });
+    return res.status(404).json({ 
+      error: 'No OTP code generated yet',
+      message: 'First, login with phone and password to trigger OTP generation'
+    });
   }
   
   res.json({
     code: lastOtp.code,
     phone: lastOtp.phone,
-    generated_at: new Date(lastOtp.timestamp).toISOString()
+    generated_at: new Date(lastOtp.timestamp).toISOString(),
+    expires_in_seconds: 300,
+    note: 'This is a debug endpoint. Remove before production.'
   });
 });
 
