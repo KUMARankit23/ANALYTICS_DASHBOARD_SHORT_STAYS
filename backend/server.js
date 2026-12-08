@@ -81,35 +81,40 @@ const AUTH_CHALLENGE_SECRET = process.env.AUTH_CHALLENGE_SECRET;
 const OTP_PROVIDER = process.env.OTP_PROVIDER || 'console';
 
 // Validate critical environment variables
-if (!APPS_SCRIPT_URL || !APPS_SCRIPT_TOKEN) {
-  console.error('❌ ERROR: Missing required environment variables');
-  console.error('   - APPS_SCRIPT_URL');
-  console.error('   - APPS_SCRIPT_TOKEN');
-  console.error('Please configure .env file with these values.');
-  process.exit(1);
-}
+const missingVars = [];
+if (!APPS_SCRIPT_URL) missingVars.push('APPS_SCRIPT_URL');
+if (!APPS_SCRIPT_TOKEN) missingVars.push('APPS_SCRIPT_TOKEN');
+if (!AUTH_PASSWORD_HASH) missingVars.push('AUTH_PASSWORD_HASH');
+if (!AUTH_CHALLENGE_SECRET) missingVars.push('AUTH_CHALLENGE_SECRET');
 
-if (!AUTH_PASSWORD_HASH) {
-  console.error('❌ ERROR: Missing AUTH_PASSWORD_HASH in .env');
-  console.error('Run: npm run auth:setup to generate credentials');
-  process.exit(1);
-}
-
-if (!AUTH_CHALLENGE_SECRET) {
-  console.error('❌ ERROR: Missing AUTH_CHALLENGE_SECRET in .env');
-  console.error('Run: npm run auth:setup to generate credentials');
+if (missingVars.length > 0) {
+  console.error('❌ ERROR: Missing required environment variables:');
+  missingVars.forEach(v => console.error(`   - ${v}`));
+  
+  if (NODE_ENV === 'production') {
+    console.error('\n📋 Set these in Vercel Project Settings → Environment Variables:');
+    console.error('   - APPS_SCRIPT_URL: Your Google Apps Script deployment URL');
+    console.error('   - APPS_SCRIPT_TOKEN: Your Apps Script security token');
+    console.error('   - AUTH_PASSWORD_HASH: Hashed password (from local .env)');
+    console.error('   - AUTH_CHALLENGE_SECRET: Challenge secret (from local .env)');
+    console.error('\nThen redeploy: vercel --prod');
+  } else {
+    console.error('\nℹ️  In development, check your .env file');
+    console.error('   Run: npm run auth:setup to generate missing credentials');
+  }
+  
   process.exit(1);
 }
 
 // Validate password hash format
-if (!AUTH_PASSWORD_HASH.startsWith('scrypt$')) {
+if (AUTH_PASSWORD_HASH && !AUTH_PASSWORD_HASH.startsWith('scrypt$')) {
   console.error('❌ ERROR: Invalid AUTH_PASSWORD_HASH format');
   console.error('Must be in scrypt$N$r$p$salt$hash format');
   process.exit(1);
 }
 
 // Validate challenge secret format (should be 64 hex chars = 32 bytes)
-if (!/^[a-f0-9]{64}$/i.test(AUTH_CHALLENGE_SECRET)) {
+if (AUTH_CHALLENGE_SECRET && !/^[a-f0-9]{64}$/i.test(AUTH_CHALLENGE_SECRET)) {
   console.error('❌ ERROR: Invalid AUTH_CHALLENGE_SECRET format');
   console.error('Must be 64 hex characters (32 bytes)');
   process.exit(1);
