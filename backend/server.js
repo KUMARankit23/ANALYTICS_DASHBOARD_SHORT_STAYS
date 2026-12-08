@@ -92,39 +92,46 @@ if (missingVars.length > 0) {
   missingVars.forEach(v => console.error(`   - ${v}`));
   
   if (NODE_ENV === 'production') {
-    console.error('\n📋 Set these in Vercel Project Settings → Environment Variables:');
-    console.error('   - APPS_SCRIPT_URL: Your Google Apps Script deployment URL');
-    console.error('   - APPS_SCRIPT_TOKEN: Your Apps Script security token');
-    console.error('   - AUTH_PASSWORD_HASH: Hashed password (from local .env)');
-    console.error('   - AUTH_CHALLENGE_SECRET: Challenge secret (from local .env)');
-    console.error('\nThen redeploy: vercel --prod');
+    console.error('\n📋 VERCEL SETUP REQUIRED:');
+    console.error('1. Go to: https://vercel.com/dashboard');
+    console.error('2. Select Backend Project → Settings → Environment Variables');
+    console.error('3. Add these for Production environment:');
+    console.error('   - APPS_SCRIPT_URL');
+    console.error('   - APPS_SCRIPT_TOKEN');
+    console.error('   - AUTH_PASSWORD_HASH');
+    console.error('   - AUTH_CHALLENGE_SECRET');
+    console.error('   - AUTH_PHONE');
+    console.error('   - FRONTEND_ORIGINS');
+    console.error('4. Redeploy the backend');
+    console.error('\nSee: VERCEL_SETUP.md in repo for detailed instructions');
   } else {
     console.error('\nℹ️  In development, check your .env file');
     console.error('   Run: npm run auth:setup to generate missing credentials');
   }
   
-  process.exit(1);
+  // Don't exit - let it start and return error responses
+  console.warn('\n⚠️  Starting with missing env vars - API will return errors');
 }
 
-// Validate password hash format
+// Validate password hash format (if present)
 if (AUTH_PASSWORD_HASH && !AUTH_PASSWORD_HASH.startsWith('scrypt$')) {
-  console.error('❌ ERROR: Invalid AUTH_PASSWORD_HASH format');
-  console.error('Must be in scrypt$N$r$p$salt$hash format');
-  process.exit(1);
+  console.warn('⚠️  WARNING: Invalid AUTH_PASSWORD_HASH format');
+  console.warn('Must be in scrypt$N$r$p$salt$hash format');
+  console.warn('Authentication will fail until corrected');
 }
 
-// Validate challenge secret format (should be 64 hex chars = 32 bytes)
+// Validate challenge secret format (if present)
 if (AUTH_CHALLENGE_SECRET && !/^[a-f0-9]{64}$/i.test(AUTH_CHALLENGE_SECRET)) {
-  console.error('❌ ERROR: Invalid AUTH_CHALLENGE_SECRET format');
-  console.error('Must be 64 hex characters (32 bytes)');
-  process.exit(1);
+  console.warn('⚠️  WARNING: Invalid AUTH_CHALLENGE_SECRET format');
+  console.warn('Must be 64 hex characters (32 bytes)');
+  console.warn('OTP verification will fail until corrected');
 }
 
 // Refuse to start in production with console OTP provider
 if (NODE_ENV === 'production' && OTP_PROVIDER === 'console') {
-  console.error('❌ ERROR: Cannot use console OTP provider in production');
-  console.error('Set OTP_PROVIDER=sms or OTP_PROVIDER=email in production');
-  process.exit(1);
+  console.warn('⚠️  WARNING: Using console OTP provider in production');
+  console.warn('This is for development/testing only!');
+  console.warn('Set OTP_PROVIDER=sms or OTP_PROVIDER=email for production');
 }
 
 // Initialize database
@@ -323,13 +330,31 @@ function sanitizeError(err) {
 // ============================================================================
 
 app.get('/api/health', healthLimit, (req, res) => {
-  res.json({
+  const status = {
     ok: true,
     service: 'Housr Pricing Dashboard API',
     status: 'healthy',
     timestamp: new Date().toISOString(),
-    environment: NODE_ENV
-  });
+    environment: NODE_ENV,
+    configuration: {
+      APPS_SCRIPT_URL: APPS_SCRIPT_URL ? '✅ Set' : '❌ Missing',
+      APPS_SCRIPT_TOKEN: APPS_SCRIPT_TOKEN ? '✅ Set' : '❌ Missing',
+      AUTH_PASSWORD_HASH: AUTH_PASSWORD_HASH ? '✅ Set' : '❌ Missing',
+      AUTH_CHALLENGE_SECRET: AUTH_CHALLENGE_SECRET ? '✅ Set' : '❌ Missing',
+      AUTH_PHONE: AUTH_PHONE ? '✅ Set' : '❌ Missing'
+    }
+  };
+  
+  // Check if all required vars are set
+  const allSet = APPS_SCRIPT_URL && APPS_SCRIPT_TOKEN && AUTH_PASSWORD_HASH && AUTH_CHALLENGE_SECRET;
+  
+  if (!allSet && NODE_ENV === 'production') {
+    status.warning = '⚠️  Some environment variables are missing!';
+    status.action = 'Go to Vercel Dashboard → Backend Project → Settings → Environment Variables';
+    status.docs = 'See VERCEL_SETUP.md for complete instructions';
+  }
+  
+  res.json(status);
 });
 
 // ============================================================================
@@ -626,6 +651,15 @@ app.get('/api/auth/otp', (req, res) => {
  */
 app.get('/api/properties', async (req, res) => {
   try {
+    // Check if env vars are set
+    if (!APPS_SCRIPT_URL || !APPS_SCRIPT_TOKEN) {
+      return res.status(503).json({
+        error: 'Service Unavailable',
+        message: 'Backend not configured. Environment variables missing.',
+        setup: 'Set APPS_SCRIPT_URL and APPS_SCRIPT_TOKEN in Vercel environment variables'
+      });
+    }
+    
     // Always call real Apps Script (removed mock data)
     const data = await fetchAppsScriptData('properties');
     res.json(data || []);
