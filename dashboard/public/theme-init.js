@@ -8,5 +8,5 @@
     else document.documentElement.setAttribute('data-theme',
       matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
     if (d) document.documentElement.setAttribute('data-density', d);
-  } catch (e) {}
+  } catch {}
 })();

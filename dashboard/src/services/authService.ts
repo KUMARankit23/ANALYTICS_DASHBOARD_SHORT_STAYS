@@ -7,7 +7,7 @@
  * - 401 handler: global redirect to sign-in on unauthorized
  */
 
-import { apiUrl } from './api';
+import { apiFetch } from './api';
 
 export interface AuthUser {
   phone: string;
@@ -34,11 +34,9 @@ export interface MeResponse {
 
 class AuthServiceImpl {
   async login(phone: string, password: string): Promise<LoginResponse> {
-    const response = await fetch(apiUrl('/auth/login'), {
+    const response = await apiFetch('/auth/login', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone, password }),
-      credentials: 'include' // Include cookies
+      body: JSON.stringify({ phone, password })
     });
 
     if (!response.ok) {
@@ -49,12 +47,10 @@ class AuthServiceImpl {
     return response.json();
   }
 
-  async verify(challenge_id: string, code: string, phone: string): Promise<VerifyResponse> {
-    const response = await fetch(apiUrl('/auth/verify'), {
+  async verify(challenge_id: string, code: string): Promise<VerifyResponse> {
+    const response = await apiFetch('/auth/verify', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ challenge_id, code, phone }),
-      credentials: 'include' // Include cookies
+      body: JSON.stringify({ challenge_id, code })
     });
 
     if (!response.ok) {
@@ -66,10 +62,8 @@ class AuthServiceImpl {
   }
 
   async getMe(): Promise<AuthUser> {
-    const response = await fetch(apiUrl('/auth/me'), {
-      method: 'GET',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include' // Include cookies
+    const response = await apiFetch('/auth/me', {
+      method: 'GET'
     });
 
     if (response.status === 401) {
@@ -85,10 +79,8 @@ class AuthServiceImpl {
   }
 
   async logout(): Promise<void> {
-    const response = await fetch(apiUrl('/auth/logout'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include' // Include cookies
+    const response = await apiFetch('/auth/logout', {
+      method: 'POST'
     });
 
     if (!response.ok) {

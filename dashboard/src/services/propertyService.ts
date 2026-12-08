@@ -1,6 +1,6 @@
 import { Property, PropertyFormData } from '../types/property';
 import { sheetsApi } from './sheetsApi';
-import { apiUrl } from './api';
+import { apiFetch } from './api';
 
 export const propertyService = {
   // Get all properties from backend.
@@ -17,9 +17,8 @@ export const propertyService = {
   // Create new property
   async createProperty(data: PropertyFormData): Promise<{ ok: boolean; id?: string; message: string }> {
     try {
-      const response = await fetch(apiUrl('/properties'), {
+      const response = await apiFetch('/properties', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           property_name: data.name,
           city: data.city
@@ -54,9 +53,8 @@ export const propertyService = {
       if (data.mmtUrl !== undefined) updates.makemytrip_url = data.mmtUrl;
       if (data.goibiboUrl !== undefined) updates.goibibo_url = data.goibiboUrl;
 
-      const response = await fetch(apiUrl(`/properties/${encodeURIComponent(id)}`), {
+      const response = await apiFetch(`/properties/${encodeURIComponent(id)}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updates)
       });
 
@@ -76,9 +74,8 @@ export const propertyService = {
   // Delete (soft delete) property
   async deleteProperty(id: string): Promise<{ ok: boolean; message: string }> {
     try {
-      const response = await fetch(apiUrl(`/properties/${encodeURIComponent(id)}`), {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' }
+      const response = await apiFetch(`/properties/${encodeURIComponent(id)}`, {
+        method: 'DELETE'
       });
 
       const result = await response.json();
@@ -107,9 +104,8 @@ export const propertyService = {
         return { ok: false, message: 'Property status is unavailable.' };
       }
 
-      const response = await fetch(apiUrl(`/properties/${encodeURIComponent(id)}`), {
+      const response = await apiFetch(`/properties/${encodeURIComponent(id)}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ is_active: !property.active })
       });
 

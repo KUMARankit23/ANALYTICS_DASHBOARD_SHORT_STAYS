@@ -1,12 +1,21 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-const API_URL = process.env.VITE_API_URL || 'http://localhost:3001'
-
+// The dashboard always calls the API at /api on its own origin.
+// In development that is proxied to the local backend; in production
+// vercel.json rewrites it to the backend project.
 export default defineConfig({
   plugins: [react()],
-  define: {
-    __API_URL__: JSON.stringify(API_URL)
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-')) return 'charts'
+          if (id.includes('node_modules/react')) return 'react'
+          return undefined
+        }
+      }
+    }
   },
   server: {
     host: 'localhost',
@@ -15,11 +24,8 @@ export default defineConfig({
     open: true,
     proxy: {
       '/api': {
-        target: 'http://localhost:3001',
-        changeOrigin: true,
-        secure: false,
-        ws: true,
-        credentials: true
+        target: process.env.API_PROXY_TARGET || 'http://localhost:3001',
+        changeOrigin: false
       }
     }
   }

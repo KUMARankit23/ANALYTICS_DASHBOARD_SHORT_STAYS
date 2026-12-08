@@ -3,13 +3,20 @@
 const LOCALE = 'en-IN';
 const TZ = 'Asia/Kolkata';
 
-export const fmtInt = (n: number) => new Intl.NumberFormat(LOCALE).format(n);                     // 12,34,567
-export const fmtINR = (n: number, frac = 0) =>
-  new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'INR', minimumFractionDigits: frac, maximumFractionDigits: 2 }).format(n);
-export const fmtCompactINR = (n: number) =>
-  new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 1 }).format(n); // ₹1.2L / ₹3.4Cr
-export const fmtPct = (n: number, frac = 1) =>
-  new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: frac }).format(n);       // pass 0.052 for 5.2%
+const MISSING = 'No data';
+type MaybeNumber = number | null | undefined;
+const isNumber = (n: MaybeNumber): n is number => typeof n === 'number' && Number.isFinite(n);
+
+export const fmtInt = (n: MaybeNumber) => isNumber(n) ? new Intl.NumberFormat(LOCALE).format(n) : MISSING;   // 12,34,567
+export const fmtINR = (n: MaybeNumber, frac = 0) => isNumber(n)
+  ? new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'INR', minimumFractionDigits: frac, maximumFractionDigits: 2 }).format(n)
+  : MISSING;
+export const fmtCompactINR = (n: MaybeNumber) => isNumber(n)
+  ? new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 1 }).format(n) // ₹1.2L / ₹3.4Cr
+  : MISSING;
+export const fmtPct = (n: MaybeNumber, frac = 1) => isNumber(n)
+  ? new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: frac }).format(n)     // pass 0.052 for 5.2%
+  : MISSING;
 export const fmtDate = (d: Date | string | null | undefined) => {
   if (!d) return 'N/A';
   try {

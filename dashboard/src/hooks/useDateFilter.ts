@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 export interface DateRange {
   fromDate: string | null;
@@ -10,15 +10,11 @@ export interface DateRange {
  * Stores date range in URL hash for persistence across page navigation
  */
 export function useDateFilter() {
-  const [dateRange, setDateRange] = useState<DateRange>({ fromDate: null, toDate: null });
-
-  // Read from URL on mount
-  useEffect(() => {
+  // Read the initial range from the URL hash
+  const [dateRange, setDateRange] = useState<DateRange>(() => {
     const params = new URLSearchParams(window.location.hash.split('?')[1]);
-    const fromDate = params.get('fromDate');
-    const toDate = params.get('toDate');
-    setDateRange({ fromDate, toDate });
-  }, []);
+    return { fromDate: params.get('fromDate'), toDate: params.get('toDate') };
+  });
 
   // Update URL when date range changes
   const updateDateRange = (from: string | null, to: string | null) => {

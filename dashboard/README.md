@@ -208,3 +208,13 @@ npm install
 ## License
 
 Internal use only - Housr Pricing Intelligence Platform
+
+## API and deployment
+
+The dashboard calls the backend at `/api` on its own origin and needs no environment variables.
+
+- **Local:** start the backend (`cd ../backend && npm run dev`). Vite proxies `/api` to `http://localhost:3001`.
+- **Vercel:** `vercel.json` rewrites `/api/*` to the backend project, so the session cookie stays first-party.
+
+All requests go through `apiFetch()` in `src/services/api.ts`, which adds the `X-Requested-With` header
+the backend requires on writes. See [docs/DEPLOYMENT.md](../docs/DEPLOYMENT.md).

@@ -53,6 +53,7 @@ export const PropertyPricing: React.FC = () => {
     if (!dateRange.fromDate && !dateRange.toDate) return comparisons;
     return comparisons.filter(row => {
       const rowDate = row.capturedAt?.split(' ')[0];
+      if (!rowDate) return false;
       if (dateRange.fromDate && rowDate < dateRange.fromDate) return false;
       if (dateRange.toDate && rowDate > dateRange.toDate) return false;
       return true;

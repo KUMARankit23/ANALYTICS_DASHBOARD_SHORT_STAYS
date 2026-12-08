@@ -8,7 +8,7 @@
 
 import { PricingRecord, PropertyPricing } from '../types/pricing';
 import { Property } from '../types/property';
-import { apiUrl } from './api';
+import { apiFetch } from './api';
 
 function normalizeSoldOut(value: unknown): PricingRecord['soldOut'] {
   const status = String(value ?? '').trim().toUpperCase();
@@ -74,8 +74,7 @@ async function getPricingRecords(filters?: {
     if (filters?.fromDate) params.append('fromDate', filters.fromDate);
     if (filters?.toDate) params.append('toDate', filters.toDate);
 
-    const url = `${apiUrl('/pricing')}${params.toString() ? `?${params}` : ''}`;
-    const response = await fetch(url);
+    const response = await apiFetch(`/pricing${params.toString() ? `?${params}` : ''}`);
     const data = await handleResponse(response);
 
     // Transform from snake_case (Apps Script) to camelCase (React)
@@ -116,8 +115,7 @@ async function getPricingRecords(filters?: {
  */
 async function getProperties(): Promise<Property[]> {
   try {
-    const url = apiUrl('/properties');
-    const response = await fetch(url);
+    const response = await apiFetch('/properties');
     const data = await handleResponse(response);
 
     // Transform from Apps Script format to React format
@@ -251,8 +249,7 @@ async function getPricingTrends(property: string, site: 'housr' | 'makemytrip' |
       site
     });
 
-    const url = `${apiUrl('/trends')}?${params}`;
-    const response = await fetch(url);
+    const response = await apiFetch(`/trends?${params}`);
     const data = await handleResponse(response);
 
     return data;

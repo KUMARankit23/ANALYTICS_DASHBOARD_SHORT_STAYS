@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { sheetsApi } from '../services/sheetsApi';
-import { setOn401Handler } from './useAuth';
 import type { PricingRecord } from '../types/pricing';
 import { hasIncompletePricingData } from '../lib/metrics';
 
@@ -75,7 +74,7 @@ export function usePricingRecords(): RemoteData<PricingRecord[]> {
   const [error, setError] = useState<Error | null>(null);
   const [dataState, setDataState] = useState<DataState>('UNAVAILABLE');
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
-  const intervalRef = useRef<number>(undefined as any);
+  const intervalRef = useRef<number | undefined>(undefined);
 
   const load = useCallback(async () => {
     if (requestInFlight.current) return;
@@ -158,7 +157,7 @@ export function useProperties(): RemoteData<PropertyView[]> {
   const [error, setError] = useState<Error | null>(null);
   const [dataState, setDataState] = useState<DataState>('UNAVAILABLE');
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
-  const intervalRef = useRef<number>(undefined as any);
+  const intervalRef = useRef<number | undefined>(undefined);
 
   const load = useCallback(async () => {
     if (requestInFlight.current) return;

@@ -22,20 +22,21 @@ export const Loader = ({ isLoading, error, onRetry }: LoaderProps) => {
   const [showLoader, setShowLoader] = useState(false);
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // Only show the loader if loading lasts longer than 200ms (avoids flicker).
   useEffect(() => {
-    if (!isLoading) {
-      setShowLoader(false);
-      return;
-    }
+    if (!isLoading) return;
 
     const timer = setTimeout(() => {
       setShowLoader(true);
     }, 200);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      setShowLoader(false);
+    };
   }, [isLoading]);
 
-  if (!showLoader && !error) {
+  if (!(isLoading && showLoader) && !error) {
     return null;
   }
 
